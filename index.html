@@ -712,7 +712,7 @@ h1.title-logo span{
     keyboard: {
       id: 'keyboard', name: 'キーボード', emoji: '🎹',
       skill: 18, stamina: 86, fansMul: 0.96, studio: 1.55,
-      desc: 'クラシック15年の経験。演奏力+5、練習効率が高い'
+      desc: 'クラシック15年の経験。演奏力+7、練習効率が高い'
     }
   };
 
@@ -1034,7 +1034,7 @@ h1.title-logo span{
       case 'song': return { meta: yen(BAL.songFee) + ' / 音源+1', lock: (st.skill < 18 ? '演奏18' : (st.stamina < 16 ? '体力' : (st.money < BAL.songFee ? '現金' : ''))) };
       case 'live':
         if (st.venue === 5) return { meta: '武道館 / 事務所負担', lock: '' };
-        if (st.venue === 0) return { meta: '投げ銭 / 体力-12', lock: st.stamina < 16 ? '体力' : '' };
+        if (st.venue === 0) return { meta: '投げ銭 / 体力-10', lock: st.stamina < 16 ? '体力' : '' };
         return { meta: 'ノルマ' + yen(v.quota * 1000) + ' / 体力-' + (22 + v.tier * 2), lock: (st.stamina < 26 ? '体力' : (st.money < v.quota * 1000 ? '現金' : '')) };
       case 'rest': return { meta: '体力+55 / ' + yen(BAL.restCost), lock: '' };
       default: return { meta: '', lock: '' };
@@ -2085,14 +2085,14 @@ h1.title-logo span{
     checkVenue(st);
     recomputePassive(st);
 
+    log(st, text, 'evt', '');
     var tag = triggerTag(def, st);
     if (tag) {
       st.meta.tags++;
-      log(st, '<b>[' + esc(tag) + ']</b> ' + (def.emoji || '❓') + ' ' + esc(def.title) + ' — ' + esc(ch.label), 'evt', '');
+      log(st, '<b>[' + esc(tag) + ']</b> ' + (def.emoji || '❓') + ' <b>' + esc(def.title) + '</b> — ' + esc(ch.label), 'evt', '');
     } else {
       log(st, (def.emoji || '❓') + ' <b>' + esc(def.title) + '</b> — ' + esc(ch.label), 'evt', '');
     }
-    log(st, text, 'evt', '');
     return { ok: true, text: text, deltas: deltas, def: def, choice: ch, tag: tag };
   }
 
