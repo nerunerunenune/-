@@ -1,0 +1,3113 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#08080e">
+<meta name="color-scheme" content="dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="バンドマンSIM">
+<meta name="description" content="バンドマン・シミュレーター — バイトと練習とノルマと家賃。武道館は、たぶん家賃より遠い。">
+<title>バンドマン・シミュレーター | BANDMAN SIMULATOR</title>
+<style>
+/* ============================================================
+   BANDMAN SIMULATOR - styles
+   mobile-first / dark neon livehouse
+   ============================================================ */
+:root{
+  --bg:#08080e;
+  --panel:#12121c;
+  --panel2:#191926;
+  --line:#2a2a3d;
+  --ink:#f2f2ff;
+  --dim:#8f8fae;
+  --dim2:#5f5f7a;
+  --pink:#ff2e88;
+  --cyan:#2ee6ff;
+  --lime:#c9ff4d;
+  --gold:#ffd166;
+  --violet:#a78bfa;
+  --red:#ff5c5c;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  --sans:"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;height:100%}
+body{
+  background:
+    radial-gradient(120% 70% at 50% -12%, #2b0b2c 0%, rgba(43,11,44,0) 62%),
+    radial-gradient(90% 55% at 105% 102%, #042a33 0%, rgba(4,42,51,0) 58%),
+    var(--bg);
+  color:var(--ink);
+  font-family:var(--sans);
+  overscroll-behavior:none;
+  touch-action:manipulation;
+  -webkit-font-smoothing:antialiased;
+}
+button{font-family:inherit;cursor:pointer;border:0;background:none;color:inherit;touch-action:manipulation}
+input{font-family:inherit}
+.hidden{display:none !important}
+
+#app{
+  position:relative;
+  width:100%;
+  max-width:480px;
+  height:100vh;
+  height:100dvh;
+  margin:0 auto;
+  overflow:hidden;
+  isolation:isolate;
+}
+#app::before{
+  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background-image:
+    linear-gradient(rgba(255,255,255,.032) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,.032) 1px, transparent 1px);
+  background-size:34px 34px;
+  mask-image:radial-gradient(120% 80% at 50% 0%, #000 30%, transparent 85%);
+  -webkit-mask-image:radial-gradient(120% 80% at 50% 0%, #000 30%, transparent 85%);
+}
+@media (min-width:520px){
+  #app{box-shadow:0 0 0 1px rgba(255,255,255,.06),0 30px 90px rgba(0,0,0,.8);border-radius:18px;height:100dvh;max-height:920px}
+  body{display:flex;align-items:center;justify-content:center;padding:18px 0}
+}
+
+.screen{position:absolute;inset:0;display:flex;flex-direction:column}
+
+/* ============ TITLE ============ */
+#screen-title{
+  overflow-y:auto;
+  padding:calc(18px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom));
+  justify-content:center;
+  gap:16px;
+}
+.title-wrap{display:flex;flex-direction:column;gap:14px;max-width:400px;width:100%;margin:0 auto}
+.title-kicker{
+  font-family:var(--mono);font-size:10px;letter-spacing:.34em;color:var(--cyan);
+  display:flex;align-items:center;gap:8px;opacity:.9;
+}
+.title-kicker::before{content:"";width:22px;height:1px;background:var(--cyan)}
+h1.title-logo{
+  margin:0;font-weight:900;font-size:clamp(40px,13vw,56px);line-height:.9;letter-spacing:-.03em;
+  background:linear-gradient(180deg,#ffffff 0%,#ffd9ea 32%,var(--pink) 66%,#8b3bff 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 0 22px rgba(255,46,136,.42));
+}
+h1.title-logo span{
+  display:block;font-size:.62em;letter-spacing:.16em;margin-top:4px;
+  background:linear-gradient(90deg,var(--cyan),var(--violet));
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 0 14px rgba(46,230,255,.35));
+}
+.title-jp{margin:2px 0 0;font-size:16px;font-weight:800;letter-spacing:.04em;color:#e8e8ff}
+.title-jp small{display:block;font-size:11.5px;font-weight:600;color:var(--dim);letter-spacing:.08em;margin-top:4px}
+.eq{display:flex;align-items:flex-end;gap:3px;height:16px;margin-top:-2px}
+.eq i{display:block;width:4px;border-radius:2px;background:linear-gradient(180deg,var(--cyan),var(--pink));animation:eq 1.1s ease-in-out infinite}
+.eq i:nth-child(1){height:60%;animation-delay:-.1s}
+.eq i:nth-child(2){height:100%;animation-delay:-.35s}
+.eq i:nth-child(3){height:45%;animation-delay:-.6s}
+.eq i:nth-child(4){height:80%;animation-delay:-.2s}
+.eq i:nth-child(5){height:30%;animation-delay:-.5s}
+@keyframes eq{0%,100%{transform:scaleY(.35)}50%{transform:scaleY(1)}}
+
+.title-form{
+  display:flex;flex-direction:column;gap:9px;
+  background:linear-gradient(180deg,rgba(25,25,38,.9),rgba(16,16,24,.9));
+  border:1px solid var(--line);border-radius:20px;padding:16px;
+  box-shadow:0 18px 50px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.04);
+}
+.field-label{font-size:10px;letter-spacing:.18em;color:var(--dim);margin:2px 0 -2px;font-weight:700}
+.name-row{display:flex;gap:8px}
+#input-band{
+  flex:1;min-width:0;background:#0c0c15;border:1px solid var(--line);border-radius:12px;
+  color:#fff;padding:13px 14px;font-size:16px;font-weight:800;letter-spacing:.02em;outline:none;
+  box-shadow:inset 0 2px 8px rgba(0,0,0,.5);
+}
+#input-band:focus{border-color:var(--cyan);box-shadow:0 0 0 3px rgba(46,230,255,.14),inset 0 2px 8px rgba(0,0,0,.5)}
+.btn-dice{
+  flex:0 0 52px;display:flex;align-items:center;justify-content:center;font-size:22px;
+  background:#0c0c15;border:1px solid var(--line);border-radius:12px;
+}
+.btn-dice:active{transform:scale(.94) rotate(-12deg)}
+.part-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.part-card{
+  display:flex;flex-direction:column;align-items:center;gap:1px;padding:9px 6px;
+  border:1px solid var(--line);border-radius:13px;background:#101019;color:var(--ink);
+  transition:transform .08s ease, border-color .12s ease;
+}
+.part-card .pe{font-size:20px;line-height:1.1}
+.part-card .pn{font-size:12.5px;font-weight:800}
+.part-card .px{font-size:9px;color:var(--dim);font-family:var(--mono);letter-spacing:.04em}
+.part-card.sel{
+  border-color:var(--pink);
+  background:linear-gradient(180deg,rgba(255,46,136,.18),rgba(255,46,136,.04));
+  box-shadow:0 0 0 1px var(--pink),0 8px 22px rgba(255,46,136,.22);
+}
+.part-desc{font-size:11px;color:var(--dim);line-height:1.5;min-height:16px;padding:0 2px}
+.btn-primary{
+  margin-top:4px;width:100%;padding:15px;border-radius:14px;
+  background:linear-gradient(135deg,var(--pink),#ff7a4d);color:#17000b;
+  font-size:16.5px;font-weight:900;letter-spacing:.04em;
+  box-shadow:0 8px 26px rgba(255,46,136,.34), inset 0 1px 0 rgba(255,255,255,.45);
+  transition:transform .08s ease, filter .12s ease;
+}
+.btn-primary:active{transform:scale(.975);filter:brightness(1.06)}
+.btn-ghost{
+  width:100%;padding:12px;border-radius:13px;border:1px solid var(--line);
+  background:rgba(255,255,255,.03);color:#dcdcf0;font-size:13.5px;font-weight:700;
+}
+.btn-ghost:active{transform:scale(.985)}
+.btn-ghost:disabled{opacity:.35}
+.best-line{margin:6px 2px 0;font-size:10.5px;color:var(--dim2);font-family:var(--mono);letter-spacing:.02em;text-align:center;line-height:1.5}
+.title-note{margin:0;text-align:center;font-size:10px;color:var(--dim2);letter-spacing:.06em}
+
+/* ============ GAME ============ */
+.topbar{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:calc(7px + env(safe-area-inset-top)) 12px 4px;
+}
+.icon-btn{
+  width:38px;height:38px;border-radius:12px;display:flex;align-items:center;justify-content:center;
+  font-size:17px;background:rgba(255,255,255,.045);border:1px solid var(--line);color:#dcdcf0;
+}
+.icon-btn:active{transform:scale(.92)}
+.week-pill{
+  display:flex;align-items:baseline;gap:7px;padding:6px 13px;border-radius:999px;
+  background:rgba(255,255,255,.045);border:1px solid var(--line);font-size:12px;
+  font-family:var(--mono);letter-spacing:.02em;
+}
+.week-pill b{font-size:13px;color:#fff}
+.week-pill span{color:var(--dim)}
+
+.hud{display:grid;gap:7px;padding:0 12px}
+.hud-row{display:grid;grid-template-columns:1.18fr 1fr;gap:7px}
+.hud-box{
+  background:linear-gradient(180deg,#161624,#101018);border:1px solid var(--line);
+  border-radius:14px;padding:7px 11px;display:flex;flex-direction:column;gap:0;min-width:0;
+  position:relative;overflow:hidden;
+}
+.hud-box::after{content:"";position:absolute;left:0;top:0;bottom:0;width:2px;background:var(--cyan);opacity:.55}
+.hud-box.fans::after{background:var(--pink)}
+.hud-box .k{font-size:9.5px;color:var(--dim);letter-spacing:.12em;font-weight:700}
+.hud-box .v{font-size:20px;font-weight:900;font-family:var(--mono);letter-spacing:-.02em;line-height:1.15;white-space:nowrap}
+.hud-box .v.neg{color:var(--red)}
+.hud-box .s{font-size:9.5px;color:var(--dim2);font-family:var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bars-row{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.bar-item{display:flex;align-items:center;gap:6px;background:#0e0e17;border:1px solid var(--line);border-radius:11px;padding:5px 9px}
+.bar-item .k{font-size:9.5px;color:var(--dim);flex:0 0 auto;letter-spacing:.06em}
+.bar{flex:1;height:7px;border-radius:99px;background:#22222f;overflow:hidden;min-width:20px}
+.bar i{display:block;height:100%;width:50%;border-radius:99px;background:linear-gradient(90deg,var(--cyan),#6ff);transition:width .35s cubic-bezier(.2,.9,.2,1),background .3s}
+.bar i.low{background:linear-gradient(90deg,#ff8a3d,var(--red))}
+.bar.skill i{background:linear-gradient(90deg,var(--violet),var(--pink))}
+.bar-item .n{font-size:10.5px;font-family:var(--mono);color:#dcdcf0;min-width:18px;text-align:right}
+
+.venue-card{
+  margin:7px 12px 0;display:flex;align-items:center;gap:10px;
+  background:linear-gradient(100deg,rgba(46,230,255,.13),rgba(255,46,136,.10));
+  border:1px solid rgba(46,230,255,.3);border-radius:15px;padding:8px 11px;
+  position:relative;overflow:hidden;
+}
+.venue-card::after{
+  content:"";position:absolute;inset:0;background:linear-gradient(115deg,rgba(255,255,255,.10),transparent 42%);
+  pointer-events:none;
+}
+.venue-emoji{
+  flex:0 0 38px;height:38px;border-radius:11px;display:flex;align-items:center;justify-content:center;
+  font-size:19px;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.12);
+}
+.venue-main{flex:1;min-width:0}
+.venue-name{font-size:13px;font-weight:900;letter-spacing:.01em;display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.venue-name em{font-style:normal;font-size:9px;font-family:var(--mono);color:var(--cyan);border:1px solid rgba(46,230,255,.4);border-radius:5px;padding:1px 4px}
+.venue-next{font-size:10px;color:#b9b9d6;margin-top:2px;font-family:var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.venue-bar{height:4px;border-radius:99px;background:rgba(0,0,0,.4);margin-top:4px;overflow:hidden}
+.venue-bar i{display:block;height:100%;background:linear-gradient(90deg,var(--cyan),var(--pink));border-radius:99px;transition:width .4s}
+
+.cost-bar{
+  margin:6px 12px 0;display:flex;align-items:center;justify-content:space-between;gap:8px;
+  font-size:10px;font-family:var(--mono);color:var(--dim);
+  background:#0d0d16;border:1px dashed #2f2f45;border-radius:10px;padding:5px 10px;
+}
+.cost-bar b{color:#ffd166;font-weight:700}
+.cost-bar .right{color:#c9c9e2;white-space:nowrap}
+.cost-bar.urgent{border-color:rgba(255,92,92,.5);background:rgba(255,92,92,.07)}
+.cost-bar.urgent b{color:var(--red)}
+
+.mid{flex:1;min-height:0;display:flex;flex-direction:column;margin-top:4px}
+.feed{
+  flex:1;min-height:0;overflow-y:auto;padding:4px 12px 6px;
+  display:flex;flex-direction:column;gap:5px;
+  -webkit-overflow-scrolling:touch;
+  mask-image:linear-gradient(180deg,transparent 0,#000 10px,#000 94%,transparent 100%);
+  -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 10px,#000 94%,transparent 100%);
+}
+.log-item{
+  display:flex;gap:7px;font-size:12px;line-height:1.45;color:#c8c8de;
+  animation:fadeUp .32s ease both;flex:0 0 auto;
+}
+.log-item .li{flex:0 0 15px;text-align:center;font-size:11.5px;line-height:1.5}
+.log-item .lt{flex:1;min-width:0;word-break:break-word}
+.log-item b{font-family:var(--mono);font-weight:700}
+.log-item.good{color:#d6ffae}
+.log-item.good b{color:var(--lime)}
+.log-item.bad{color:#ffb9b9}
+.log-item.bad b{color:var(--red)}
+.log-item.evt{color:#ffe6a6}
+.log-item.sys{color:#9fe9ff}
+.log-item.big{
+  font-weight:800;color:#fff;
+  background:linear-gradient(90deg,rgba(255,46,136,.2),rgba(167,139,250,.06));
+  border-left:2px solid var(--pink);padding:5px 8px;border-radius:0 8px 8px 0;
+}
+.log-item.big b{color:var(--gold)}
+
+.action-dock{
+  padding:7px 12px calc(9px + env(safe-area-inset-bottom));
+  background:linear-gradient(180deg,rgba(8,8,14,0),rgba(8,8,14,.94) 16%);
+  border-top:1px solid rgba(255,255,255,.05);
+}
+.dock-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:0 2px 6px}
+.dock-title{font-size:9.5px;letter-spacing:.2em;color:var(--dim2);font-weight:700}
+.dock-hint{font-size:10px;color:#b9b9d6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:72%;text-align:right}
+.action-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.act{
+  position:relative;display:grid;grid-template-columns:26px 1fr;grid-template-rows:auto auto;
+  column-gap:6px;align-items:center;text-align:left;padding:7px 9px;min-height:56px;
+  border-radius:12px;border:1px solid var(--line);
+  background:linear-gradient(180deg,#171722,#0f0f18);color:var(--ink);
+  transition:transform .07s ease,filter .12s ease;overflow:hidden;
+}
+.act::before{content:"";position:absolute;left:0;top:0;bottom:0;width:2px;background:var(--ac,#555);opacity:.85}
+.act .ae{grid-row:1/3;font-size:19px;line-height:1;text-align:center}
+.act .an{font-size:12px;font-weight:800;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.act .am{font-size:9.5px;color:var(--dim);line-height:1.2;font-family:var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.act:active{transform:scale(.97);filter:brightness(1.12)}
+.act[data-ac="work"]{--ac:var(--cyan)}
+.act[data-ac="studio"]{--ac:var(--violet)}
+.act[data-ac="sns"]{--ac:var(--pink)}
+.act[data-ac="song"]{--ac:var(--gold)}
+.act[data-ac="live"]{--ac:#ff6a3d}
+.act[data-ac="rest"]{--ac:#5ce1a0}
+.act:disabled{opacity:.4;filter:grayscale(.55)}
+.act .lock{position:absolute;right:6px;top:5px;font-size:9px;color:var(--red);font-family:var(--mono)}
+.act.flash{animation:flash .5s ease}
+
+/* ============ OVERLAY / SHEETS ============ */
+.overlay{
+  position:fixed;inset:0;z-index:50;display:flex;align-items:flex-end;justify-content:center;
+  background:rgba(4,4,10,.72);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);
+  animation:fadeIn .18s ease both;
+}
+.sheet{
+  width:100%;max-width:480px;max-height:90dvh;overflow-y:auto;
+  background:linear-gradient(180deg,#1c1c2b,#0f0f18 70%);
+  border:1px solid var(--line);border-bottom:0;border-radius:22px 22px 0 0;
+  padding:16px 18px calc(16px + env(safe-area-inset-bottom));
+  animation:slideUp .28s cubic-bezier(.2,.9,.2,1) both;
+  -webkit-overflow-scrolling:touch;
+}
+.sheet-tag{
+  display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:9.5px;
+  letter-spacing:.22em;color:var(--pink);border:1px solid rgba(255,46,136,.45);
+  border-radius:999px;padding:3px 9px;margin-bottom:10px;
+}
+.sheet-tag.cyan{color:var(--cyan);border-color:rgba(46,230,255,.45)}
+.sheet-tag.gold{color:var(--gold);border-color:rgba(255,209,102,.45)}
+.sheet h2{margin:0 0 8px;font-size:19px;font-weight:900;letter-spacing:.01em;line-height:1.3}
+.sheet p{margin:0 0 12px;font-size:13px;line-height:1.75;color:#c9c9e2;white-space:pre-wrap}
+.sheet .sub{font-size:11px;color:var(--dim);font-family:var(--mono)}
+.choice{
+  width:100%;display:flex;align-items:center;gap:10px;text-align:left;
+  padding:12px 13px;margin-bottom:7px;border-radius:13px;border:1px solid var(--line);
+  background:linear-gradient(180deg,#1b1b28,#141420);color:var(--ink);
+  transition:transform .07s ease,border-color .12s;
+}
+.choice:active{transform:scale(.985)}
+.choice .cn{
+  flex:0 0 22px;height:22px;border-radius:7px;display:flex;align-items:center;justify-content:center;
+  font-family:var(--mono);font-size:11px;font-weight:800;color:#0b0b12;background:var(--cyan);
+}
+.choice .cx{flex:1;min-width:0}
+.choice .cl{font-size:13.5px;font-weight:800;line-height:1.35}
+.choice .ch{font-size:10.5px;color:var(--dim);margin-top:2px;font-family:var(--mono);line-height:1.35}
+.choice:hover{border-color:rgba(46,230,255,.5)}
+.choice.alt .cn{background:var(--pink)}
+.sheet-actions{display:flex;flex-direction:column;gap:7px;margin-top:10px}
+.sheet .btn-primary{margin-top:2px}
+.sheet .btn-ghost{margin-top:0}
+
+.summary-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:12px 0}
+.sitem{background:#111119;border:1px solid var(--line);border-radius:12px;padding:9px 11px}
+.sitem .k{font-size:9.5px;color:var(--dim);letter-spacing:.1em;font-weight:700}
+.sitem .v{font-size:17px;font-weight:900;font-family:var(--mono);margin-top:1px;line-height:1.25}
+.sitem .v small{font-size:10px;color:var(--dim);font-weight:600}
+.title-card{
+  margin:12px 0;padding:14px;border-radius:15px;text-align:center;
+  background:linear-gradient(160deg,rgba(255,46,136,.18),rgba(46,230,255,.08));
+  border:1px solid rgba(255,46,136,.35);
+}
+.title-card .tc-k{font-size:9.5px;letter-spacing:.26em;color:var(--dim);font-family:var(--mono)}
+.title-card .tc-t{font-size:18px;font-weight:900;margin-top:6px;line-height:1.35;
+  background:linear-gradient(90deg,#fff,var(--gold));-webkit-background-clip:text;background-clip:text;color:transparent}
+.title-card .tc-s{font-size:10.5px;color:#c9c9e2;margin-top:6px;font-family:var(--mono)}
+
+/* toast */
+.toast{
+  position:fixed;left:50%;top:calc(64px + env(safe-area-inset-top));transform:translateX(-50%);
+  z-index:80;background:rgba(20,20,32,.96);border:1px solid var(--line);color:#fff;
+  font-size:12px;font-weight:700;padding:9px 15px;border-radius:999px;white-space:nowrap;
+  box-shadow:0 10px 30px rgba(0,0,0,.6);animation:toastIn .22s ease both;
+  max-width:88vw;overflow:hidden;text-overflow:ellipsis;
+}
+.toast.warn{border-color:rgba(255,92,92,.6);color:#ffd3d3}
+
+/* floating deltas */
+#fx{position:fixed;inset:0;pointer-events:none;z-index:70;max-width:480px;margin:0 auto;overflow:hidden}
+.floaty{
+  position:absolute;font-family:var(--mono);font-weight:900;font-size:14px;
+  text-shadow:0 2px 10px rgba(0,0,0,.9),0 0 14px currentColor;
+  animation:floatUp 1.15s ease-out both;
+  white-space:nowrap;
+}
+.floaty.g{color:var(--lime)}
+.floaty.r{color:var(--red)}
+.floaty.c{color:var(--cyan)}
+.floaty.p{color:var(--pink)}
+.floaty.y{color:var(--gold)}
+.confetti{position:absolute;font-size:15px;animation:confettiFall 2.4s linear forwards;will-change:transform}
+
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes slideUp{from{transform:translateY(26px);opacity:.2}to{transform:translateY(0);opacity:1}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+@keyframes floatUp{0%{opacity:0;transform:translateY(4px) scale(.9)}18%{opacity:1;transform:translateY(-4px) scale(1)}100%{opacity:0;transform:translateY(-38px) scale(.96)}}
+@keyframes toastIn{from{opacity:0;transform:translate(-50%,-8px)}to{opacity:1;transform:translate(-50%,0)}}
+@keyframes flash{0%{filter:brightness(1)}35%{filter:brightness(1.6)}100%{filter:brightness(1)}}
+@keyframes confettiFall{0%{transform:translateY(-10vh) rotate(0)}100%{transform:translateY(105vh) rotate(540deg)}}
+@keyframes pulse{0%,100%{opacity:.55}50%{opacity:1}}
+
+/* small phones */
+@media (max-height:700px){
+  .hud-box .v{font-size:18px}
+  .act{min-height:52px;padding:6px 8px}
+  .act .an{font-size:11.5px}
+  .venue-card{padding:7px 10px}
+  .action-dock{padding-top:5px}
+  .dock-head{margin-bottom:4px}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important}
+}
+
+/* ============================================================
+   ADDITIONS: gacha / stage scene / profile
+   ============================================================ */
+
+.top-right{display:flex;gap:6px}
+
+/* ---------- talent gacha ---------- */
+.label-sub{font-size:9px;color:var(--dim2);letter-spacing:.06em;font-weight:600;margin-left:4px}
+.gacha-box{
+  border:1px solid var(--line);border-radius:14px;padding:8px;
+  background:linear-gradient(180deg,#101019,#0b0b13);
+}
+.talent-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.tcard{
+  position:relative;border:1px solid var(--line);border-radius:11px;padding:6px 9px 7px;
+  background:#0e0e17;min-height:58px;overflow:hidden;transition:border-color .15s;
+}
+.tcard .tc-label{font-size:9px;color:var(--dim);letter-spacing:.12em;font-weight:700}
+.tcard .tc-rank{
+  position:absolute;right:8px;top:4px;font-size:18px;font-weight:900;font-family:var(--mono);
+  line-height:1;color:var(--dim2);
+}
+.tcard .tc-trait{font-size:11px;font-weight:800;margin-top:1px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tcard .tc-fx{font-size:8px;color:var(--dim);font-family:var(--mono);margin-top:3px;line-height:1.25;opacity:.9}
+.tcard.empty{opacity:.65;border-style:dashed}
+.tcard.reveal{animation:cardIn .42s cubic-bezier(.2,1.5,.45,1) both}
+@keyframes cardIn{
+  0%{transform:rotateY(80deg) scale(.86);opacity:0;filter:brightness(2.2)}
+  60%{opacity:1;filter:brightness(1.5)}
+  100%{transform:none;filter:brightness(1)}
+}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+.tcard.r-S{border-color:rgba(255,209,102,.75);background:linear-gradient(150deg,rgba(255,209,102,.2),rgba(255,209,102,.02) 70%)}
+.tcard.r-S .tc-rank{color:var(--gold);text-shadow:0 0 14px rgba(255,209,102,.85)}
+.tcard.r-A{border-color:rgba(255,46,136,.65);background:linear-gradient(150deg,rgba(255,46,136,.18),rgba(255,46,136,.02) 70%)}
+.tcard.r-A .tc-rank{color:var(--pink);text-shadow:0 0 12px rgba(255,46,136,.8)}
+.tcard.r-B{border-color:rgba(46,230,255,.5);background:linear-gradient(150deg,rgba(46,230,255,.13),rgba(46,230,255,.01) 70%)}
+.tcard.r-B .tc-rank{color:var(--cyan)}
+.tcard.r-C .tc-rank{color:#b9b9d6}
+.tcard.r-D{border-color:rgba(255,92,92,.6);background:linear-gradient(150deg,rgba(255,92,92,.16),rgba(255,92,92,.02) 70%)}
+.tcard.r-D .tc-rank{color:var(--red);text-shadow:0 0 12px rgba(255,92,92,.7)}
+.rating-line{
+  margin-top:7px;text-align:center;font-size:10px;font-family:var(--mono);letter-spacing:.06em;
+  color:var(--dim);min-height:13px;
+}
+.rating-line.r-S{color:var(--gold);font-weight:800}
+.rating-line.r-A{color:var(--pink);font-weight:800}
+.rating-line.r-B{color:var(--cyan)}
+.rating-line.r-C{color:#c9c9e2}
+.rating-line.r-D{color:var(--red)}
+.gacha-foot{display:flex;align-items:center;gap:8px;margin-top:7px}
+.gacha-note{flex:1;font-size:9px;color:var(--dim);line-height:1.35}
+.btn-roll{
+  flex:0 0 auto;padding:8px 11px;border-radius:10px;
+  background:linear-gradient(135deg,var(--violet),var(--cyan));color:#08080e;
+  font-weight:900;font-size:11.5px;letter-spacing:.02em;
+  box-shadow:0 4px 16px rgba(46,230,255,.22);
+}
+.btn-roll:active{transform:scale(.95)}
+.btn-primary:disabled{opacity:.4;filter:grayscale(.4);box-shadow:none}
+.btn-primary:disabled:active{transform:none}
+
+/* ---------- stage banner ---------- */
+.stage-banner{
+  position:relative;margin:7px 12px 0;height:132px;border-radius:16px;overflow:hidden;
+  border:1px solid rgba(46,230,255,.26);background:#0a0a14;
+  box-shadow:inset 0 0 40px rgba(0,0,0,.6),0 8px 24px rgba(0,0,0,.35);
+}
+.stage-svg{position:absolute;inset:0}
+.stage-svg svg{width:100%;height:100%;display:block}
+.stage-shade{
+  position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(180deg,rgba(6,6,14,.92) 0%,rgba(6,6,14,.55) 20%,rgba(6,6,14,0) 42%,rgba(6,6,14,.10) 72%,rgba(6,6,14,.62) 100%);
+}
+.stage-meta{position:absolute;left:11px;right:11px;top:7px;display:flex;flex-direction:column;gap:1px}
+.stage-name{
+  font-size:13.5px;font-weight:900;display:flex;align-items:center;gap:6px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 2px 10px #000;
+}
+.stage-name em{
+  font-style:normal;font-size:8.5px;font-family:var(--mono);color:var(--cyan);
+  border:1px solid rgba(46,230,255,.5);border-radius:5px;padding:1px 4px;background:rgba(0,0,0,.45);
+}
+.stage-sub{font-size:10px;color:#d6d6ee;font-family:var(--mono);text-shadow:0 1px 6px #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stage-fam{
+  position:absolute;right:9px;bottom:8px;font-size:9.5px;font-family:var(--mono);letter-spacing:.06em;
+  color:#08080e;background:var(--cyan);border-radius:999px;padding:2px 8px;font-weight:800;
+  box-shadow:0 3px 12px rgba(46,230,255,.35);
+}
+.stage-fam.hot{background:var(--pink);box-shadow:0 3px 12px rgba(255,46,136,.4)}
+.stage-bar{position:absolute;left:0;right:0;bottom:0;height:3px;background:rgba(255,255,255,.09)}
+.stage-bar i{display:block;height:100%;background:linear-gradient(90deg,var(--cyan),var(--pink));transition:width .45s}
+.crowd{animation:bob 2.6s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.7px)}}
+.beam{animation:beamPulse 3.4s ease-in-out infinite}
+@keyframes beamPulse{0%,100%{opacity:.22}50%{opacity:.5}}
+
+/* ---------- profile rows ---------- */
+.prow{
+  display:grid;grid-template-columns:64px 26px 1fr auto;align-items:center;gap:6px;
+  padding:8px 2px;border-bottom:1px dashed var(--line);
+}
+.prow .pl{font-size:12px;font-weight:800;color:#dcdcf0}
+.prow .pr{font-family:var(--mono);font-weight:900;font-size:15px;text-align:center}
+.prow .pt{font-size:12px;color:#c9c9e2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prow .pf{font-size:8.5px;color:var(--dim2);font-family:var(--mono);text-align:right}
+.pr.r-S{color:var(--gold)}
+.pr.r-A{color:var(--pink)}
+.pr.r-B{color:var(--cyan)}
+.pr.r-C{color:#b9b9d6}
+.pr.r-D{color:var(--red)}
+
+@media (max-height:700px){
+  .stage-banner{height:118px}
+  .tcard{min-height:54px}
+  .tcard .tc-fx{font-size:7.5px}
+}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ================= TITLE ================= -->
+  <section id="screen-title" class="screen">
+    <div class="title-wrap">
+
+      <div class="title-kicker">INDIE BAND SURVIVAL</div>
+      <h1 class="title-logo">BANDMAN<span>SIMULATOR</span></h1>
+      <div class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+      <p class="title-jp">バンドマン・シミュレーター<small>〜家賃とノルマの狭間で〜</small></p>
+
+      <div class="title-form">
+        <label class="field-label" for="input-band">バンド名</label>
+        <div class="name-row">
+          <input id="input-band" maxlength="14" autocomplete="off" spellcheck="false" placeholder="バンド名を入力">
+          <button id="btn-dice" class="btn-dice" aria-label="バンド名をランダムにする">🎲</button>
+        </div>
+
+        <label class="field-label">パート</label>
+        <div class="part-grid" id="part-grid"></div>
+        <div class="part-desc" id="part-desc"></div>
+
+        <label class="field-label">素質ガチャ <span class="label-sub">顔・性格・女癖・技術</span></label>
+        <div class="gacha-box">
+          <div class="talent-grid" id="talent-grid"></div>
+          <div class="rating-line" id="rating-line">まだ引いていない</div>
+          <div class="gacha-foot">
+            <div class="gacha-note" id="gacha-note">人生は選べない。でもリセマラはできる。</div>
+            <button id="btn-roll" class="btn-roll">🎲 ガチャを引く</button>
+          </div>
+        </div>
+
+        <button id="btn-start" class="btn-primary" disabled>ガチャを引いて結成</button>
+        <button id="btn-continue" class="btn-ghost">つづきから</button>
+        <p class="best-line" id="best-line"></p>
+      </div>
+
+      <p class="title-note">※ 実在のバンド・人物・店舗とは関係ありません</p>
+    </div>
+  </section>
+
+  <!-- ================= GAME ================= -->
+  <section id="screen-game" class="screen hidden">
+
+    <header class="topbar">
+      <button id="btn-sound" class="icon-btn" aria-label="サウンドのオン・オフ">🔊</button>
+      <div class="week-pill"><b id="hud-year">1年目</b><span id="hud-week">4月1週</span></div>
+      <div class="top-right">
+        <button id="btn-profile" class="icon-btn" aria-label="素質とプロフィール">🎭</button>
+        <button id="btn-menu" class="icon-btn" aria-label="メニュー">☰</button>
+      </div>
+    </header>
+
+    <div class="hud">
+      <div class="hud-row">
+        <div class="hud-box">
+          <span class="k">所持金</span>
+          <span class="v" id="hud-money">¥0</span>
+          <span class="s" id="hud-passive">配信 +¥0/月</span>
+        </div>
+        <div class="hud-box fans">
+          <span class="k">ファン</span>
+          <span class="v" id="hud-fans">0</span>
+          <span class="s" id="hud-releases">音源 0曲</span>
+        </div>
+      </div>
+      <div class="bars-row">
+        <div class="bar-item">
+          <span class="k">体力</span>
+          <div class="bar"><i id="bar-stamina"></i></div>
+          <span class="n" id="num-stamina">0</span>
+        </div>
+        <div class="bar-item">
+          <span class="k">演奏</span>
+          <div class="bar skill"><i id="bar-skill"></i></div>
+          <span class="n" id="num-skill">0</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="stage-banner" id="stage-banner">
+      <div class="stage-svg" id="stage-svg"></div>
+      <div class="stage-shade"></div>
+      <div class="stage-fam" id="stage-fam">初見</div>
+      <div class="stage-meta">
+        <div class="stage-name" id="venue-name">路上ライブ <em id="venue-cd">TIER 0</em></div>
+        <div class="stage-sub" id="venue-next">次の箱まで あと80人</div>
+      </div>
+      <div class="stage-bar"><i id="venue-bar" style="width:0%"></i></div>
+    </div>
+
+    <button class="cost-bar" id="cost-bar" aria-label="今月の支払い内訳">
+      <span class="left">🏠 次の固定費 <b id="cost-amount">¥0</b></span>
+      <span class="right" id="cost-weeks">あと4週</span>
+    </button>
+
+    <div class="mid">
+      <div class="feed" id="feed"></div>
+    </div>
+
+    <div class="action-dock">
+      <div class="dock-head">
+        <span class="dock-title">今週どうする</span>
+        <span class="dock-hint" id="dock-hint"></span>
+      </div>
+      <div class="action-grid" id="action-grid"></div>
+    </div>
+
+  </section>
+</div>
+
+<div id="overlay" class="overlay hidden"></div>
+<div id="fx"></div>
+<div id="toast" class="toast hidden"></div>
+
+<script>
+/* ============================================================
+   BANDMAN SIMULATOR
+   single-file game logic + UI
+   - 育成 × 金欠やりくり × リアルな成功率
+   - 素質ガチャ（顔・性格・女癖・技術）
+   - 箱の格と「慣れ」
+   ============================================================ */
+(function () {
+  'use strict';
+
+  var SAVE_KEY = 'bandman_save_v1';
+  var SET_KEY = 'bandman_settings_v1';
+  var BEST_KEY = 'bandman_best_v1';
+  var SAVE_VERSION = 1;
+
+  /* ================= マスターデータ ================= */
+
+  var PARTS = {
+    vocal: {
+      id: 'vocal', name: 'ボーカル', emoji: '🎤',
+      skill: 11, stamina: 92, fansMul: 1.12, studio: 0.25,
+      desc: '声で人を連れてくる。ファンが伸びやすい（+12%）'
+    },
+    guitar: {
+      id: 'guitar', name: 'ギター', emoji: '🎸',
+      skill: 15, stamina: 89, fansMul: 1.00, studio: 0.45,
+      desc: '練習の伸びがいい。演奏力+2、スタジオ効率やや上'
+    },
+    bass: {
+      id: 'bass', name: 'ベース', emoji: '🪕',
+      skill: 13, stamina: 90, fansMul: 1.02, studio: 0.2,
+      desc: '金銭感覚がしっかり。初期資金+¥10,000'
+    },
+    keyboard: {
+      id: 'keyboard', name: 'キーボード', emoji: '🎹',
+      skill: 18, stamina: 86, fansMul: 0.96, studio: 0.7,
+      desc: 'クラシック15年の経験。演奏力+5、練習効率が高い'
+    }
+  };
+
+  var MONTHS = ['4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月', '1月', '2月', '3月'];
+
+  var VENUES = [
+    { tier: 0, name: '路上ライブ', emoji: '🛣️', fans: 0, quota: 0, capacity: 0, ticket: 0, note: '投げ銭だけ。ノルマなし' },
+    { tier: 1, name: '地元の小箱', emoji: '🚪', fans: 80, quota: 10, capacity: 45, ticket: 1200, note: 'ノルマ10枚（¥10,000）' },
+    { tier: 2, name: '下北沢/心斎橋サーキット', emoji: '🎪', fans: 350, quota: 20, capacity: 120, ticket: 1500, note: 'ノルマ20枚（¥20,000）' },
+    { tier: 3, name: 'クアトロ級', emoji: '🔥', fans: 1200, quota: 40, capacity: 350, ticket: 2000, note: 'ノルマ40枚（¥40,000）' },
+    { tier: 4, name: 'Zepp級', emoji: '⚡', fans: 5000, quota: 80, capacity: 1500, ticket: 2800, note: 'ノルマ80枚（¥80,000）' },
+    { tier: 5, name: '武道館', emoji: '🏛️', fans: 25000, quota: 0, capacity: 14000, ticket: 5500, note: '事務所のバックアップが必要' }
+  ];
+
+  var BAL = {
+    startMoney: 80000,
+    weekRegen: 9,
+    debtLimit: -150000,
+    budokanFans: 25000,
+    rent: 42000,
+    loan: 8000,
+    subs: 4200,
+    activityBase: 3000,
+    activityPerTier: 5000,
+    workMin: 38000,
+    workMax: 48000,
+    studioFee: 3000,
+    songFee: 2000,
+    restCost: 1200,
+    eventChance: 0.38
+  };
+
+  var BAND_NAMES = [
+    '残響とカレー', '月曜日の残響', 'シェアハウス・オブ・ザ・デッド',
+    'ノルマ返せ', '深夜二時のタクシー', '白米とリバーブ',
+    'MSG未読', 'エレベーター・パンク', '22時以降の光',
+    '妥協なき白玉', '家賃とフィードバック', '東京の窓際',
+    '冷蔵庫のラブソング', '終電前のブルース', 'サビだけの人生'
+  ];
+
+  var SONG_A = ['深夜', '白線', '冷蔵庫', '残響', '窓', 'エレベーター', '夏の底', '月面', '水槽', '最終'];
+  var SONG_B = ['の匂い', 'まで', 'と君', 'ブルース', 'の外側', 'に沈む', 'まであと3分', 'のワルツ', 'が鳴る', 'について'];
+
+  /* ================= 素質ガチャ ================= */
+
+  var TALENTS = {
+    looks: { label: '顔', emoji: '😎', order: 0 },
+    personality: { label: '性格', emoji: '🌱', order: 1 },
+    charm: { label: '女癖', emoji: '💋', order: 2 },
+    tech: { label: '技術', emoji: '🎼', order: 3 }
+  };
+
+  var TRAITS = {
+    looks: { S: '国宝級の顔', A: '街で二度見される', B: '普通にいい顔', C: '味がある顔', D: '顔面は音でカバー' },
+    personality: { S: '歩く太陽', A: '人たらし', B: 'いいやつ', C: 'マイペース', D: '省エネ体質' },
+    charm: { S: '聖人', A: '一途', B: 'ちょいチャラ', C: 'クズ', D: '歩く文春砲' },
+    tech: { S: '天才', A: '努力の天才', B: '堅実', C: '伸びしろ', D: '音痴の手前' }
+  };
+
+  var TALENT_FX = {
+    looks: {
+      S: 'SNS +18% / バズ×1.6', A: 'SNS +10% / バズ×1.3', B: 'SNS +4% / バズ×1.1',
+      C: 'SNS ±0 / バズ×1.0', D: 'SNS −5% / バズ×0.9'
+    },
+    personality: {
+      S: '体力回復+3 / 人脈◎', A: '体力回復+1.5 / 人脈○', B: '体力回復±0',
+      C: '体力回復−0.5', D: '体力回復−1'
+    },
+    charm: {
+      S: 'スキャンダル 0%', A: 'ほぼ無風 / ファン±0', B: 'チャラ / ファン+2%',
+      C: 'クズ / ファン+4% / 火種', D: '文春砲 / ファン+6% / 大火事'
+    },
+    tech: {
+      S: '初期演奏+14 / 練習×1.2', A: '初期演奏+9 / 練習×1.1', B: '初期演奏+4',
+      C: '初期演奏±0', D: '初期演奏−4 / 練習×0.9'
+    }
+  };
+
+  var RANK_WEIGHTS = { S: 4, A: 15, B: 33, C: 33, D: 15 };
+  var RANK_SCORE = { S: 4, A: 3, B: 2, C: 1, D: 0 };
+
+  var LOOKS_FANS = { S: 1.18, A: 1.10, B: 1.04, C: 1.0, D: 0.95 };
+  var LOOKS_VIRAL = { S: 1.6, A: 1.3, B: 1.1, C: 1.0, D: 0.9 };
+  var PER_REGEN = { S: 3, A: 1.5, B: 0, C: -0.5, D: -1 };
+  var TECH_SKILL = { S: 14, A: 9, B: 4, C: 0, D: -4 };
+  var TECH_STUDIO = { S: 1.2, A: 1.1, B: 1.0, C: 0.98, D: 0.9 };
+  var TECH_Q = { S: 0.12, A: 0.07, B: 0.03, C: 0, D: -0.06 };
+  var TECH_LIVE = { S: 1.06, A: 1.03, B: 1.0, C: 0.98, D: 0.94 };
+  var CHARM_FANS = { S: 1.0, A: 1.0, B: 1.02, C: 1.04, D: 1.06 };
+  var SCANDAL_BASE = { S: 0, A: 0.0003, B: 0.0022, C: 0.0060, D: 0.0130 };
+  var SCANDAL_SEV = { S: 0.3, A: 0.6, B: 0.9, C: 1.3, D: 1.9 };
+
+  function makeRng(seed) {
+    var s = (seed >>> 0) || 1234567;
+    return function () {
+      s = (s * 1664525 + 1013904223) >>> 0;
+      return s / 4294967296;
+    };
+  }
+
+  function weightedRank(r) {
+    var total = 0, k;
+    for (k in RANK_WEIGHTS) total += RANK_WEIGHTS[k];
+    var x = r() * total;
+    for (k in RANK_WEIGHTS) {
+      x -= RANK_WEIGHTS[k];
+      if (x <= 0) return k;
+    }
+    return 'B';
+  }
+
+  function rollTalent(seed) {
+    var r = makeRng(seed === undefined ? ((Date.now() ^ 0x51ed2701) >>> 0) : seed);
+    var out = { keys: ['looks', 'personality', 'charm', 'tech'] };
+    var total = 0;
+    for (var i = 0; i < out.keys.length; i++) {
+      var k = out.keys[i];
+      var rank = weightedRank(r);
+      out[k] = { rank: rank, trait: TRAITS[k][rank] };
+      total += RANK_SCORE[rank];
+    }
+    var grade;
+    if (total >= 14) grade = { label: 'SSR 百年に一人の逸材', cls: 'r-S' };
+    else if (total >= 11) grade = { label: 'SR 売れる予感がする', cls: 'r-A' };
+    else if (total >= 8) grade = { label: 'R ふつうのバンドマン', cls: 'r-B' };
+    else if (total >= 5) grade = { label: 'N 逆に応援したくなる', cls: 'r-C' };
+    else grade = { label: 'N 伝説の手持ち花火', cls: 'r-D' };
+    out.rating = grade;
+    out.label = grade.label;
+    out.cls = grade.cls;
+    return out;
+  }
+
+  function talentLine(st) {
+    var t = st.talent;
+    return '顔' + t.looks.rank + '・性格' + t.personality.rank + '・女癖' + t.charm.rank + '・技術' + t.tech.rank;
+  }
+
+  /* ================= ユーティリティ ================= */
+
+  function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+
+  function rnd(st) {
+    st.rng = (st.rng * 1664525 + 1013904223) >>> 0;
+    return st.rng / 4294967296;
+  }
+  function rint(st, a, b) { return a + Math.floor(rnd(st) * (b - a + 1)); }
+  function chance(st, p) { return rnd(st) < p; }
+  function pick(st, arr) { return arr[Math.floor(rnd(st) * arr.length)]; }
+
+  function comma(n) {
+    n = Math.round(n);
+    var neg = n < 0, s = String(Math.abs(n)), out = '';
+    for (var i = 0; i < s.length; i++) {
+      if (i > 0 && (s.length - i) % 3 === 0) out += ',';
+      out += s.charAt(i);
+    }
+    return (neg ? '-' : '') + out;
+  }
+  function yen(n) { return (n < 0 ? '-¥' : '¥') + comma(Math.abs(n)); }
+  function weekLabel(w) {
+    var m = Math.floor((w - 1) / 4);
+    return MONTHS[clamp(m, 0, 11)] + (((w - 1) % 4) + 1) + '週';
+  }
+  function esc(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function log(st, text, kind, icon) {
+    st.log.unshift({ t: text, k: kind || '', i: icon || '' });
+    if (st.log.length > 40) st.log.length = 40;
+  }
+
+  function addMoney(st, n) {
+    st.money += n;
+    if (n >= 0) {
+      st.lifetime.earned += n;
+      if (st.yearStats) st.yearStats.earned += n;
+    } else {
+      st.lifetime.spent += -n;
+      if (st.yearStats) st.yearStats.spent += -n;
+    }
+  }
+
+  function addFans(st, n) {
+    var before = st.fans;
+    st.fans = Math.max(0, Math.round(st.fans + n));
+    return st.fans - before;
+  }
+
+  function recomputePassive(st) {
+    var q = st.releases > 0 ? st.qualitySum / st.releases : 0;
+    var base = st.releases * (8 + st.fans * 0.42) * q * 0.40 * st.passiveMult;
+    st.passive = Math.round(base);
+  }
+
+  function snap(st) {
+    return { money: st.money, stamina: st.stamina, skill: st.skill, fans: st.fans, buzz: st.buzz };
+  }
+  function diff(b, a) {
+    return {
+      money: Math.round(a.money - b.money),
+      stamina: Math.round(a.stamina - b.stamina),
+      skill: Math.round((a.skill - b.skill) * 10) / 10,
+      fans: Math.round(a.fans - b.fans),
+      buzz: Math.round(a.buzz - b.buzz)
+    };
+  }
+
+  /* ================= 状態 ================= */
+
+  function freshYearStats(st) {
+    return {
+      fansStart: st.fans, moneyStart: st.money, skillStart: st.skill,
+      lives: 0, sold: 0, songs: 0, posts: 0,
+      earned: 0, spent: 0, streams: 0, bestSold: 0
+    };
+  }
+
+  function newGame(opts) {
+    opts = opts || {};
+    var partId = PARTS[opts.part] ? opts.part : 'keyboard';
+    var p = PARTS[partId];
+    var seed = (opts.seed === undefined || opts.seed === null) ? (((Date.now() ^ 0x9e3779b9) >>> 0) || 7) : (opts.seed >>> 0);
+    if (!seed) seed = 7;
+
+    var talent = opts.talent || rollTalent(seed ^ 0x5bf03635);
+
+    var st = {
+      v: SAVE_VERSION,
+      rng: seed,
+      seed0: seed,
+      band: opts.band || '名もなきバンド',
+      part: partId,
+      talent: talent,
+      year: 1,
+      week: 1,
+      totalWeeks: 0,
+      money: BAL.startMoney + (partId === 'bass' ? 10000 : 0),
+      stamina: p.stamina,
+      skill: clamp(p.skill + (TECH_SKILL[talent.tech.rank] || 0), 5, 100),
+      fans: 12,
+      buzz: 10,
+      releases: 0,
+      qualitySum: 0,
+      passive: 0,
+      passiveMult: 1,
+      venue: 0,
+      venuePlays: [0, 0, 0, 0, 0, 0],
+      label: false,
+      scandals: 0,
+      pendingEvent: null,
+      justPlayedTier: null,
+      justPlayedPlays: 0,
+      log: [],
+      status: 'playing',
+      endReason: '',
+      lastMonth: null,
+      seen: {},
+      lifetime: { earned: 0, spent: 0, streams: 0, liveSold: 0, lives: 0, songs: 0, works: 0, studios: 0, posts: 0, rests: 0 },
+      yearStats: null
+    };
+    st.yearStats = freshYearStats(st);
+
+    log(st, '🎸 <b>' + esc(st.band) + '</b>、活動開始。所持金は <b>' + yen(st.money) + '</b>。', 'sys');
+    log(st, '🧬 素質: ' + talentLine(st) + '（' + esc(talent.label) + '）', 'info');
+    log(st, '🏠 4週間後、家賃と機材ローンで <b>' + yen(fixedTotal(st)) + '</b> が飛んでいく。', 'info');
+    log(st, '🎯 目標は武道館。ただし武道館は、たぶん家賃より遠い。', 'info');
+    return st;
+  }
+
+  function fixedItems(st) {
+    return [
+      { label: '家賃', amount: BAL.rent },
+      { label: '機材ローン', amount: BAL.loan },
+      { label: 'サブスク（DAW・配信・携帯）', amount: BAL.subs },
+      { label: '活動費（リハ・交通・弦）', amount: BAL.activityBase + st.venue * BAL.activityPerTier }
+    ];
+  }
+  function fixedTotal(st) {
+    var items = fixedItems(st), t = 0;
+    for (var i = 0; i < items.length; i++) t += items[i].amount;
+    return t;
+  }
+
+  /* ================= 行動 ================= */
+
+  var ACTIONS = [
+    { id: 'work', emoji: '💼', name: 'バイト', ac: 'work' },
+    { id: 'studio', emoji: '🎹', name: 'スタジオ練習', ac: 'studio' },
+    { id: 'sns', emoji: '📱', name: 'SNS・ショート動画', ac: 'sns' },
+    { id: 'song', emoji: '🎵', name: '曲作り・配信', ac: 'song' },
+    { id: 'live', emoji: '🎤', name: 'ライブ出演', ac: 'live' },
+    { id: 'rest', emoji: '🛌', name: '休息・オフ', ac: 'rest' }
+  ];
+
+  function actionMeta(st, id) {
+    var v = VENUES[st.venue];
+    switch (id) {
+      case 'work': return { meta: '+¥' + comma(BAL.workMin) + '〜 / 体力-24', lock: st.stamina < 12 ? '体力' : '' };
+      case 'studio': return { meta: yen(BAL.studioFee) + ' / 演奏+' + ((2.0 + PARTS[st.part].studio * 0.5) * (TECH_STUDIO[st.talent.tech.rank] || 1)).toFixed(1), lock: (st.stamina < 15 ? '体力' : (st.money < BAL.studioFee ? '現金' : '')) };
+      case 'sns': return { meta: 'ファン+ / 体力-8', lock: st.stamina < 6 ? '体力' : '' };
+      case 'song': return { meta: yen(BAL.songFee) + ' / 音源+1', lock: (st.skill < 18 ? '演奏18' : (st.stamina < 16 ? '体力' : (st.money < BAL.songFee ? '現金' : ''))) };
+      case 'live':
+        if (st.venue === 5) return { meta: '武道館 / 事務所負担', lock: '' };
+        if (st.venue === 0) return { meta: '投げ銭 / 体力-12', lock: st.stamina < 20 ? '体力' : '' };
+        return { meta: 'ノルマ' + yen(v.quota * 1000) + ' / 体力-' + (23 + v.tier), lock: (st.stamina < 30 ? '体力' : (st.money < v.quota * 1000 ? '現金' : '')) };
+      case 'rest': return { meta: '体力+34 / ' + yen(BAL.restCost), lock: '' };
+      default: return { meta: '', lock: '' };
+    }
+  }
+
+  function canAct(st, id) {
+    return actionMeta(st, id).lock === '';
+  }
+
+  function applyAction(st, id) {
+    if (!st || st.status !== 'playing') return { ok: false, msg: 'いまは動けない' };
+    if (st.pendingEvent) return { ok: false, msg: 'まず目の前の出来事を片づけよう' };
+    var m = actionMeta(st, id);
+    if (m.lock) return { ok: false, msg: m.lock + 'が足りない' };
+
+    var before = snap(st);
+    var result = { ok: true, deltas: null, special: null };
+
+    switch (id) {
+      case 'work': doWork(st); break;
+      case 'studio': doStudio(st); break;
+      case 'sns': doSns(st); break;
+      case 'song': doSong(st); break;
+      case 'live': result.special = doLive(st); break;
+      case 'rest': doRest(st); break;
+      default: return { ok: false, msg: '不明な行動' };
+    }
+
+    if (result.special === 'budokan') {
+      result.deltas = diff(before, snap(st));
+      return result;
+    }
+
+    checkVenue(st);
+    recomputePassive(st);
+    rollWeekEvent(st);
+
+    result.deltas = diff(before, snap(st));
+    return result;
+  }
+
+  function doWork(st) {
+    var pay = rint(st, BAL.workMin, BAL.workMax);
+    var cost = 19 + rint(st, 0, 5);
+    addMoney(st, pay);
+    st.stamina = clamp(st.stamina - cost, 0, 100);
+    st.lifetime.works++;
+    log(st, pick(st, [
+      '倉庫で8時間、段ボールと会話していた。',
+      'まかないが出た。今日の晩飯はこれでいい。',
+      '取引先に「バンドやってるんですか」と聞かれた。「はい」とだけ答えた。',
+      'レジ締めで3円合わない。誰だ。',
+      'シフトを代わってもらった。来週の平日が空いた。',
+      '休憩中、頭の中ではずっと次の曲を鳴らしていた。'
+    ]), 'info', '💼');
+    log(st, '💼 バイト — <b>+' + yen(pay) + '</b> / 体力 -' + cost, 'good', '');
+    if (chance(st, 0.13)) {
+      var extra = rint(st, 2000, 5000);
+      addMoney(st, extra);
+      st.stamina = clamp(st.stamina - 4, 0, 100);
+      log(st, '⏰ 残業発生。' + yen(extra) + ' 追加。体力も追加で削られた。', 'good', '');
+    }
+  }
+
+  function doStudio(st) {
+    var fee = BAL.studioFee;
+    addMoney(st, -fee);
+    var base = (2.0 + PARTS[st.part].studio * 0.5) * (TECH_STUDIO[st.talent.tech.rank] || 1);
+    var room = Math.max(0, 1 - st.skill / 108);
+    var gain = base * Math.pow(room, 1.25) * (0.85 + rnd(st) * 0.4);
+    gain = Math.max(0.3, Math.round(gain * 10) / 10);
+    st.skill = clamp(st.skill + gain, 0, 100);
+    st.stamina = clamp(st.stamina - 13, 0, 100);
+    st.buzz = clamp(st.buzz + 1, 0, 100);
+    st.lifetime.studios++;
+    log(st, pick(st, [
+      'スタジオ2時間。メトロノームに殺意を覚えた。',
+      '隣の部屋のバンドがうまくて、30分だけ落ち込んだ。',
+      '録音して聴き返したら、思ってたより悪くなかった。',
+      '苦手なフレーズが、今日は3回に1回だけ鳴った。',
+      'リハスタの自販機で当たった。今日はついてる。'
+    ]), 'info', '🎹');
+    log(st, '🎹 スタジオ練習 — 演奏力 <b>+' + gain.toFixed(1) + '</b> / ' + yen(-fee), 'good', '');
+    if (chance(st, 0.09)) {
+      st.skill = clamp(st.skill + 1.2, 0, 100);
+      st.buzz = clamp(st.buzz + 3, 0, 100);
+      log(st, '✨ 何かが噛み合った。指が勝手に動く感覚。演奏力 +1.2', 'big', '');
+    }
+  }
+
+  function doSns(st) {
+    st.stamina = clamp(st.stamina - 7, 0, 100);
+    var p = PARTS[st.part];
+    var looks = st.talent.looks.rank;
+    var sat = 1 / (1 + st.fans / 1000);
+    var rate = (0.004 + st.skill * 0.00008 + st.releases * 0.0006 + st.buzz * 0.00002) * sat;
+    if (st.label) rate *= 1.3;
+    var flat = (1.5 + st.skill * 0.05 + st.releases * 0.9) * p.fansMul * CHARM_FANS[st.talent.charm.rank];
+    var gain = st.fans * rate + flat;
+    var pv = clamp(0.012 + st.skill * 0.00020 + st.releases * 0.0025, 0.012, 0.06);
+    var viralP = clamp((0.005 + st.skill * 0.00008) * LOOKS_VIRAL[looks], 0.002, 0.03);
+    var semiP = viralP + pv * LOOKS_VIRAL[looks];
+    var r = rnd(st);
+    var fansGain = 0, buzzD = 0, txt = '', tone = 'info', icon = '📱';
+
+    if (r < viralP) {
+      var mult = 1.20 + rnd(st) * 0.30;
+      fansGain = st.fans * (mult - 1) + rint(st, 6, 18);
+      buzzD = 48;
+      txt = '動画が刺さった。通知が止まらない。';
+      tone = 'big'; icon = '🚀';
+    } else if (r < semiP) {
+      fansGain = gain * (1.5 + rnd(st) * 0.6) + 2;
+      buzzD = 22;
+      txt = 'プチバズ。知らない人からコメントが来ている。';
+      tone = 'good';
+    } else if (r < semiP + 0.30) {
+      fansGain = gain * 1.25;
+      buzzD = 12;
+      txt = '手応えあり。保存数がいつもより多い。';
+      tone = 'good';
+    } else if (r < semiP + 0.72) {
+      fansGain = gain;
+      buzzD = 7;
+      txt = '普通の投稿。いいねは12件。';
+    } else {
+      fansGain = gain * 0.25;
+      buzzD = -3;
+      txt = '再生数、3時間で47回。深夜だから、たぶん深夜だから。';
+      tone = 'bad';
+    }
+
+    fansGain = Math.round(fansGain * LOOKS_FANS[looks]);
+    if (fansGain < 0) fansGain = 0;
+    addFans(st, fansGain);
+    st.buzz = clamp(st.buzz + buzzD, 0, 100);
+    st.lifetime.posts++;
+    if (st.yearStats) st.yearStats.posts++;
+
+    if (looks === 'S' && buzzD > 0) {
+      txt += ' 顔が強い。サムネだけで再生される。';
+    } else if (looks === 'D' && buzzD < 0) {
+      txt += ' 顔は関係ない。たぶん。';
+    }
+
+    log(st, txt, tone, icon);
+    log(st, '📱 SNS投稿 — ファン <b>+' + comma(fansGain) + '人</b> / 体力 -8', tone === 'bad' ? 'bad' : 'good', '');
+  }
+
+  function doSong(st) {
+    var fee = BAL.songFee;
+    addMoney(st, -fee);
+    st.stamina = clamp(st.stamina - 16, 0, 100);
+    var q = clamp(0.25 + st.skill / 100 * 0.7 + (TECH_Q[st.talent.tech.rank] || 0) + rnd(st) * 0.25, 0.15, 1.15);
+    st.releases++;
+    st.qualitySum += q;
+    st.lifetime.songs++;
+    if (st.yearStats) st.yearStats.songs++;
+    var reach = 4 + st.skill * 0.3 + st.fans * 0.02;
+    addFans(st, reach);
+    st.buzz = clamp(st.buzz + 12, 0, 100);
+    st.skill = clamp(st.skill + 0.8, 0, 100);
+    var title = pick(st, SONG_A) + pick(st, SONG_B);
+    log(st, '🎵 「' + title + '」を配信リリース。音源 ' + st.releases + '曲目。', 'big', '');
+    log(st, '🎵 配信 — ファン <b>+' + comma(Math.round(reach)) + '人</b> / 配信収入 月 ' + yen(st.passive) + '（まだ小銭）', 'good', '');
+  }
+
+  function doRest(st) {
+    addMoney(st, -BAL.restCost);
+    var gain = st.stamina >= 92 ? 16 : 36;
+    st.stamina = clamp(st.stamina + gain, 0, 100);
+    st.buzz = clamp(st.buzz - 4, 0, 100);
+    st.lifetime.rests++;
+    log(st, pick(st, [
+      '昼まで寝た。起きたら夕方だった。',
+      '風呂に入って、鍋を作って、何もしなかった。最高。',
+      '散歩したら知らない街に出た。それはそれで。',
+      '一日中ベッドでYoutube。サムネイルだけ見ていた。',
+      '部屋を片づけたら、去年のセットリストが出てきた。'
+    ]), 'info', '🛌');
+    log(st, '🛌 休息 — 体力 <b>+' + gain + '</b> / ' + yen(-BAL.restCost), 'good', '');
+  }
+
+  /* ---------- ライブ ---------- */
+
+  function doLive(st) {
+    var v = VENUES[st.venue];
+    var plays = st.venuePlays[v.tier] || 0;
+
+    if (v.tier === 5) {
+      st.venuePlays[5] = plays + 1;
+      return budokanShow(st);
+    }
+
+    if (v.tier === 0) {
+      st.stamina = clamp(st.stamina - 10, 0, 100);
+      var tips = rint(st, 400, 2400) + Math.round(st.skill * 8);
+      addMoney(st, tips);
+      var fg = rint(st, 1, 4) + (st.skill > 40 ? 1 : 0);
+      addFans(st, fg);
+      st.skill = clamp(st.skill + 0.4, 0, 100);
+      st.buzz = clamp(st.buzz + 3, 0, 100);
+      st.venuePlays[0] = plays + 1;
+      st.lifetime.lives++;
+      if (st.yearStats) st.yearStats.lives++;
+      log(st, '🛣️ 路上ライブ。駅前で30分。足を止めたのは' + (fg + rint(st, 2, 9)) + '人。', 'info', '');
+      log(st, '🛣️ 投げ銭 <b>+' + yen(tips) + '</b> / ファン +' + fg + '人 / 体力 -12', 'good', '');
+      st.justPlayedTier = null;
+      return null;
+    }
+
+    var quota = v.quota;
+    var upfront = quota * 1000;
+    addMoney(st, -upfront);
+
+    var famMul = plays === 0 ? 0.75 : (plays === 1 ? 0.88 : (plays === 2 ? 1.0 : 1.06));
+    var conv = 0.020 + st.skill * 0.00035 + st.buzz * 0.00025 + st.releases * 0.0040;
+    conv *= PARTS[st.part].fansMul;
+    var sold = Math.round(st.fans * conv * (0.72 + rnd(st) * 0.6) * famMul * (TECH_LIVE[st.talent.tech.rank] || 1));
+    sold = Math.max(0, Math.min(v.capacity, sold));
+    var dotta = chance(st, 0.08);
+    if (dotta) sold = Math.round(sold * 0.82);
+
+    var ticketBack = sold * 1000;
+    var merch = sold * 500;
+    var travel = 1200;
+    addMoney(st, ticketBack + merch - travel);
+
+    var rawFans = sold * 0.55 + 2 + v.tier + (st.buzz > 55 ? 2 : 0);
+    var fansGain = Math.round(Math.min(rawFans, Math.max(8, st.fans * 0.055)));
+    addFans(st, fansGain);
+    st.stamina = clamp(st.stamina - (23 + v.tier), 0, 100);
+    st.skill = clamp(st.skill + 0.8 + v.tier * 0.25, 0, 100);
+    st.buzz = clamp(st.buzz + 10, 0, 100);
+    st.lifetime.lives++;
+    st.lifetime.liveSold += sold;
+    if (sold > st.lifetime.bestSold) st.lifetime.bestSold = sold;
+    st.venuePlays[v.tier] = plays + 1;
+    if (st.yearStats) {
+      st.yearStats.lives++;
+      st.yearStats.sold += sold;
+      if (sold > st.yearStats.bestSold) st.yearStats.bestSold = sold;
+    }
+
+    st.justPlayedTier = v.tier;
+    st.justPlayedPlays = plays;
+
+    var net = ticketBack + merch - travel - upfront;
+    log(st, '🎤 ' + v.name + ' — 動員 <b>' + sold + '人</b>（ノルマ' + quota + '枚）。' + pick(st, [
+      'フロアはほどよく埋まった。',
+      '転換が長くて、客席が少し減った。',
+      '最前列で知らない人が歌ってくれた。',
+      '物販でTシャツが3枚売れた。',
+      'アンコールはなかった。',
+      '終わったあと、店長が「よかった」と言った。信じる。'
+    ]), 'big', '');
+    log(st, '🎤 ライブ収支 <b>' + (net >= 0 ? '+' : '-') + yen(Math.abs(net)) + '</b> / ファン <b>+' + fansGain + '人</b> / 体力 -' + (26 + v.tier), net >= 0 ? 'good' : 'bad', '');
+
+    if (plays === 0) {
+      log(st, '😳 初めての箱。搬入口がわからず、3人に聞いたら全員お客さんだった。（初見ペナルティ −25%）', 'bad', '');
+    } else if (plays === 1) {
+      log(st, '🙂 2回目。照明の位置と、返しの音を覚えてきた。（まだ少し緊張）', 'info', '');
+    } else if (plays === 2) {
+      log(st, '🎯 この箱の鳴らし方が、わかってきた。今日はいつも通りに弾けた。', 'big', '');
+    } else {
+      log(st, '🏠 もうホーム。フロアの温度が、手に取るようにわかる。', 'good', '');
+    }
+
+    if (dotta) log(st, '😱 ドタキャンで動員が減った。', 'bad', '');
+    if (sold >= quota * 1.6) {
+      st.buzz = clamp(st.buzz + 6, 0, 100);
+      log(st, '🔥 ノルマを大きく超えた。次の出演の話が来る。', 'big', '');
+    } else if (sold < quota) {
+      log(st, '💸 ノルマ割れ。売れ残りは自腹。これが現実。', 'bad', '');
+    }
+    return null;
+  }
+
+  /* ================= 武道館 ================= */
+
+  function budokanShow(st) {
+    var sold = Math.min(14000, Math.round(st.fans * 0.62));
+    st.status = 'budokan';
+    st.endReason = 'budokan';
+    st.lifetime.liveSold += sold;
+    st.lifetime.lives++;
+    if (st.yearStats) { st.yearStats.lives++; st.yearStats.sold += sold; }
+    addMoney(st, sold * 3200);
+    log(st, '🏛️ 武道館。', 'big', '');
+    log(st, '🏛️ ' + comma(sold) + '人が、あなたの曲を聴きに来ている。', 'big', '');
+    log(st, '🏛️ ステージ袖で、ボーカルが何も言わずにピースをした。', 'big', '');
+    return 'budokan';
+  }
+
+  /* ================= 会場ランク ================= */
+
+  function checkVenue(st) {
+    for (var i = VENUES.length - 1; i > st.venue; i--) {
+      if (st.fans >= VENUES[i].fans) {
+        if (VENUES[i].tier === 5 && !st.label) continue;
+        st.venue = i;
+        log(st, '🏟️ 新しい箱が解放: <b>' + VENUES[i].name + '</b>（ファン ' + comma(st.fans) + '人）', 'big', '');
+        log(st, '😐 でかい。とりあえず、搬入口を探すところから。', 'info', '');
+        break;
+      }
+    }
+  }
+
+  /* ================= ランダムイベント ================= */
+
+  function fx(st, d) {
+    if (!d) return;
+    if (d.money) addMoney(st, d.money);
+    if (d.stamina) st.stamina = clamp(st.stamina + d.stamina, 0, 100);
+    if (d.skill) st.skill = clamp(st.skill + d.skill, 0, 100);
+    if (d.fans) addFans(st, d.fans);
+    if (d.fansMul) addFans(st, Math.round(st.fans * (d.fansMul - 1)));
+    if (d.buzz) st.buzz = clamp(st.buzz + d.buzz, 0, 100);
+    if (d.passiveMult) st.passiveMult *= d.passiveMult;
+  }
+
+  var EVENTS = [
+    {
+      id: 'nomikai', emoji: '🍻', title: '打ち上げの誘い', weight: 10,
+      body: 'ライブが終わった。店長が「今日は俺が持つから」と言った。会計の直前に、財布を忘れたことに気づいたらしい。',
+      choices: [
+        { label: '行く', hint: '-¥3,500 / 体力-10 / ファン+4', run: function (st) { fx(st, { money: -3500, stamina: -10, fans: 4, buzz: 6 }); return '朝4時まで語り合った。謎の連帯感が生まれた。次の対バンも決まった気がする。'; } },
+        { label: '一次会だけで帰る', hint: '-¥1,500 / 体力-3 / ファン+1', run: function (st) { fx(st, { money: -1500, stamina: -3, fans: 1, buzz: 2 }); return '22時半に帰宅。えらい。明日の朝、耳がまだ鳴っている。'; } }
+      ]
+    },
+    {
+      id: 'cable', emoji: '🔌', title: 'シールドを踏んだ', weight: 9,
+      body: 'リハ中、シールドを踏んで音が消えた。踏んだのは自分だ。',
+      choices: [
+        { label: '新品を買う', hint: '-¥3,800 / 安心', run: function (st) { fx(st, { money: -3800, stamina: -2 }); return '楽器屋で一番安いやつ。それでいい。音は出る。'; } },
+        {
+          label: 'ガムテープで応急処置', hint: '無料 / たまに事故', run: function (st) {
+            if (chance(st, 0.5)) { fx(st, { stamina: -2 }); return '奇跡的に鳴った。ガムテープは偉大。'; }
+            fx(st, { money: -6000, stamina: -6, buzz: -5 });
+            return '本番で音が切れた。謝罪と、弁償と、SNSでの軽い謝罪。';
+          }
+        }
+      ]
+    },
+    {
+      id: 'jazz', emoji: '🎹', title: '「ジャズっぽく弾いて」', weight: 6, once: true,
+      body: 'ボーカルからLINE。「次の曲、ジャズっぽく弾いて」。締切は金曜。こちらの返事は、まだ見られていない。',
+      choices: [
+        { label: '3日こもって練習する', hint: '体力-14 / 演奏力+3', run: function (st) { fx(st, { stamina: -14, skill: 3, buzz: 2 }); return '金曜、間に合った。ボーカルは「天才かよ」と言った。たぶん本心。'; } },
+        { label: '白玉でごまかす', hint: '体力+2 / ファン-3', run: function (st) { fx(st, { stamina: 2, fans: -3, buzz: -4 }); return '本番、ボーカルが3回こちらを見た。合計3回。'; } }
+      ]
+    },
+    {
+      id: 'scamfest', emoji: '📩', title: '怪しいフェス勧誘', weight: 6, once: true,
+      body: '「世界的フェスの新人枠に貴バンドを推薦します」——差出人はGmail、宛名は「アーティスト様」。主催者名も会場も書いていない。',
+      choices: [
+        {
+          label: '詳細を聞いてみる', hint: '体力-4 / たぶん罠', run: function (st) {
+            fx(st, { stamina: -4 });
+            if (chance(st, 0.55)) { fx(st, { money: -10000 }); return '「登録料3万円」と言われた。そっと閉じた。財布が少し軽い。'; }
+            return '丁寧に断った。向こうはすぐ既読スルーした。';
+          }
+        },
+        { label: 'スルーする', hint: '体力+1', run: function (st) { fx(st, { stamina: 1 }); return '翌週、同じ文面が別アカウントから届いた。正解だった。'; } }
+      ]
+    },
+    {
+      id: 'announce', emoji: '📅', title: '告知の会場が違う', weight: 7, once: true,
+      body: '告知画像の会場が、先週の箱のままだった。気づいたのは本番3日前。',
+      choices: [
+        { label: '全SNSで訂正する', hint: 'ファン-5 / 体力-5', run: function (st) { fx(st, { buzz: -8, fans: -5, stamina: -5 }); return '謝罪文を書いた。誠意は伝わった、たぶん。'; } },
+        { label: '知らん顔', hint: 'ファン-12 / 危険', run: function (st) { fx(st, { fans: -12, buzz: -12 }); return '当日、2人来た。1人は間違えて来ただけだった。'; } }
+      ]
+    },
+    {
+      id: 'faraway', emoji: '🚌', title: '大阪から急な誘い', weight: 6, cond: function (st) { return st.fans >= 150; },
+      body: '大阪の対バンから「明後日、1バンド抜けてんねん」と連絡。交通費は自腹。',
+      choices: [
+        { label: '行く', hint: '-¥18,000 / ファン+ / 体力-20', run: function (st) { fx(st, { money: -18000, stamina: -20, skill: 2, buzz: 10, fansMul: 1.08, fans: 15 }); return '夜行バスで往復。3時間寝た。ステージは最高だった。'; } },
+        { label: '見送る', hint: '体力+2', run: function (st) { fx(st, { stamina: 2 }); return '丁重にお断りした。通知を閉じるまで少し時間がかかった。'; } }
+      ]
+    },
+    {
+      id: 'quota', emoji: '🎫', title: 'ノルマの追加注文', weight: 8,
+      body: 'ライブハウスの店長「あと5枚、受けといてくれへん？」——笑顔が、少し怖い。',
+      choices: [
+        { label: '買い取る', hint: '-¥5,000', run: function (st) { fx(st, { money: -5000, buzz: 3 }); return '財布が軽くなった。でも次の出演は決まった。'; } },
+        { label: '丁寧に断る', hint: 'ファン-2 / 関係悪化', run: function (st) { fx(st, { buzz: -6, fans: -2 }); return '「そうか」と言われた。その「そうか」が少し長かった。'; } }
+      ]
+    },
+    {
+      id: 'shift', emoji: '⏰', title: 'シフト5連勤', weight: 7, cond: function (st) { return st.money < 150000; },
+      body: 'バイト先の店長「今週だけ、5連勤いける？」',
+      choices: [
+        { label: '受ける', hint: '+¥24,000 / 体力-28', run: function (st) { fx(st, { money: 24000, stamina: -28 }); return '5連勤を完走した。魂が抜けているが、口座は元気。'; } },
+        { label: '断る', hint: '体力+2', run: function (st) { fx(st, { stamina: 2 }); return '「大丈夫です」と言った。店長の目が少し冷たかった。'; } }
+      ]
+    },
+    {
+      id: 'parent', emoji: '☎️', title: '母からの電話', weight: 4, once: true,
+      body: '母から電話。「そろそろ就職は？」——安定って、なんだっけ。',
+      choices: [
+        { label: '適当に流す', hint: '体力-6', run: function (st) { fx(st, { stamina: -6 }); return '「うん、考えてる」で切り抜けた。切り抜けたのか？'; } },
+        { label: '正直に話す', hint: '体力+8', run: function (st) { fx(st, { stamina: 8 }); return '意外と応援された。「CD送って」と言われた。'; } }
+      ]
+    },
+    {
+      id: 'synth', emoji: '🎛️', title: '中古シンセとの出会い', weight: 4, once: true, cond: function (st) { return st.money >= 35000; },
+      body: 'リサイクルショップの奥に、30年前のシンセが¥32,000で転がっていた。',
+      choices: [
+        { label: '買う', hint: '-¥32,000 / 演奏力+4', run: function (st) { fx(st, { money: -32000, skill: 4, buzz: 3 }); return '家に帰って電源が入らないことに気づいた。それでも愛せる。'; } },
+        { label: '我慢する', hint: '体力-2', run: function (st) { fx(st, { stamina: -2 }); return '帰り道、ずっとメルカリで検索していた。'; } }
+      ]
+    },
+    {
+      id: 'wallet', emoji: '👛', title: '財布がない', weight: 4, once: true,
+      body: '財布がない。昨日のスタジオか、コンビニか、夢の中か。',
+      choices: [
+        {
+          label: '交番に届け出る', hint: 'たぶん戻る', run: function (st) {
+            if (chance(st, 0.65)) { fx(st, { stamina: -3 }); return '誰かが届けてくれていた。現金は無事。世の中、捨てたもんじゃない。'; }
+            fx(st, { money: -6000 }); return '戻ってきたが、現金だけ抜かれていた。世の中、そんなもん。';
+          }
+        },
+        { label: '探さずに新調する', hint: '-¥6,000', run: function (st) { fx(st, { money: -6000 }); return '新しい財布を買った。カードの再発行は1週間かかる。'; } }
+      ]
+    },
+    {
+      id: 'member', emoji: '😐', title: 'ギターが来ない', weight: 7,
+      body: 'ギターが2週間練習に来ていない。グループLINEは既読だけついている。',
+      choices: [
+        { label: '飲みに誘う', hint: '-¥4,000 / 関係修復', run: function (st) { fx(st, { money: -4000, stamina: -6, buzz: 5 }); return '2時間話した。「来週から行く」と言った。来週、来た。'; } },
+        { label: '放っておく', hint: 'ファン-6', run: function (st) { fx(st, { fans: -6, buzz: -8 }); return '音が薄い。ステージ上で、3回アイコンタクトを無視された。'; } }
+      ]
+    },
+    {
+      id: 'contest', emoji: '🏆', title: '商店街のコンテスト', weight: 5, cond: function (st) { return st.fans >= 200; }, once: true,
+      body: '商店街のインディーズコンテスト。優勝賞金10万円。審査員はたぶん商店街の会長。',
+      choices: [
+        {
+          label: '出る', hint: '-¥3,000 / 優勝で+¥100,000', run: function (st) {
+            fx(st, { money: -3000, stamina: -8 });
+            if (chance(st, 0.3)) { fx(st, { money: 100000, fansMul: 1.12, buzz: 20 }); return '優勝した。副賞は米30kg。重い。でも嬉しい。'; }
+            fx(st, { fans: 3, buzz: 4 }); return '2位。米はもらえなかった。悔しい。';
+          }
+        },
+        { label: '出ない', hint: '体力+1', run: function (st) { fx(st, { stamina: 1 }); return '「出ればよかった」と3日後に思った。'; } }
+      ]
+    },
+    {
+      id: 'hater', emoji: '💬', title: 'リプライが刺さる', weight: 6, cond: function (st) { return st.fans >= 100; },
+      body: '「演奏雑すぎ」というリプライが付いた。アカウント名は「音楽一家」。',
+      choices: [
+        { label: '非表示にして寝る', hint: '体力+3', run: function (st) { fx(st, { stamina: 3 }); return '正解。朝には忘れていた。'; } },
+        { label: '長文で反論する', hint: 'ファン-4 / 危険', run: function (st) { fx(st, { stamina: -6, fans: -4, buzz: -10 }); return '引用リポストが増えた。あの、増え方が違う。'; } }
+      ]
+    },
+    {
+      id: 'typhoon', emoji: '🌀', title: '台風で中止', weight: 3, once: true, cond: function (st) { return st.venue >= 1; },
+      body: '台風でライブが中止。ノルマは戻ってこない。',
+      choices: [
+        { label: '払い戻しを待つ', hint: '-¥8,000', run: function (st) { fx(st, { money: -8000 }); return 'ノルマ分は返ってこなかった。「不可抗力」だそうだ。'; } },
+        { label: '自主企画を打つ', hint: '-¥12,000 / ファン+10', run: function (st) { fx(st, { money: -12000, fans: 10, buzz: 8, stamina: -10 }); return '4組集めた。打ち上げは楽しかった。会計は痛かった。'; } }
+      ]
+    },
+    {
+      id: 'playlist', emoji: '🎧', title: '知らないプレイリスト', weight: 5, once: true, cond: function (st) { return st.releases >= 1; },
+      body: '海外のユーザーが作ったプレイリストに、あなたの曲が入っていた。その人のフォロワーは43人。',
+      choices: [
+        { label: 'お礼のDMを送る', hint: 'ファン+', run: function (st) { fx(st, { fans: Math.max(3, Math.round(st.fans * 0.02)), buzz: 6 }); return '返事が来た。英語だった。翻訳して、3回読んだ。'; } },
+        { label: 'スクショして寝る', hint: 'ファン+', run: function (st) { fx(st, { fans: Math.max(2, Math.round(st.fans * 0.01)) }); return 'スクショはアルバム「思い出」に入れた。'; } }
+      ]
+    },
+    {
+      id: 'konbini', emoji: '🏪', title: '人違い', weight: 5,
+      body: 'レジで「あのバンドの人ですよね」と声をかけられた。明らかに人違いだが、悪い気はしない。',
+      choices: [
+        { label: '「はい」と言う', hint: 'ファン+2 / 体力+3', run: function (st) { fx(st, { fans: 2, stamina: 3 }); return '3分間、知らない曲の話を聞いた。悪くなかった。'; } },
+        { label: '訂正する', hint: '体力+1', run: function (st) { fx(st, { stamina: 1 }); return '「似てますよね」で終わった。少しだけ損した気分。'; } }
+      ]
+    },
+    {
+      id: 'senpai', emoji: '💔', title: '先輩バンドの解散', weight: 4, once: true, cond: function (st) { return st.fans >= 150; },
+      body: 'ずっと対バンしてた先輩バンドが、来月で解散する。',
+      choices: [
+        { label: '物販を手伝う', hint: '体力-8 / ファン+', run: function (st) { fx(st, { stamina: -8, fans: Math.max(5, Math.round(st.fans * 0.03)), buzz: 8 }); return '最後の物販は行列だった。店長が泣いていた。'; } },
+        { label: '自分のことだけ考える', hint: '体力+2', run: function (st) { fx(st, { stamina: 2, fans: -2 }); return '自分たちの練習をした。正しい。たぶん正しい。'; } }
+      ]
+    },
+    {
+      id: 'neighbor', emoji: '🔊', title: '隣人が来た', weight: 6,
+      body: '夜23時、キーボードの音が壁を抜けたらしい。隣人がインターホンを押している。',
+      choices: [
+        { label: 'ヘッドホンを買う', hint: '-¥6,000 / 演奏+1', run: function (st) { fx(st, { money: -6000, skill: 1 }); return '密閉型。世界が静かになった。隣人も静かになった。'; } },
+        { label: '防音シートを貼る', hint: '-¥3,000', run: function (st) { fx(st, { money: -3000 }); return '貼った。たぶん効いてる。たぶん。'; } },
+        { label: '謝りに行く', hint: '-¥1,200', run: function (st) { fx(st, { money: -1200, stamina: -2 }); return '手土産のプリンで和解した。次の日、菓子折りが返ってきた。'; } }
+      ]
+    },
+    {
+      id: 'streaming', emoji: '💸', title: '配信の分配金', weight: 6, cond: function (st) { return st.releases >= 1; },
+      body: '配信の分配金が振り込まれた。¥47。',
+      choices: [
+        { label: '自分のためにコーヒーを買う', hint: '-¥400 / 体力+4', run: function (st) { fx(st, { money: -400, stamina: 4 }); return '47円のために、400円使った。それがバンドマン。'; } },
+        { label: 'スクショして保存', hint: '体力+2', run: function (st) { fx(st, { stamina: 2 }); return 'フォルダ名は「いつか」。'; } }
+      ]
+    },
+    {
+      id: 'wedding', emoji: '💒', title: '結婚式で弾いて', weight: 4, once: true, cond: function (st) { return st.skill >= 35; },
+      body: '友人の結婚式で「3曲だけ弾いてくれへん？」と依頼が来た。',
+      choices: [
+        { label: '引き受ける', hint: '+¥30,000 / 体力-18', run: function (st) { fx(st, { money: 30000, stamina: -18, skill: 1 }); return 'アンコールは1曲だけだった。新郎の母が泣いていた。'; } },
+        { label: '断る', hint: '体力+2', run: function (st) { fx(st, { stamina: 2 }); return '「また今度」と言った。たぶん来ない。'; } }
+      ]
+    },
+    {
+      id: 'gearshop', emoji: '🎸', title: '楽器屋の試奏室', weight: 5,
+      body: '楽器屋の試奏室。店員の指が速すぎて、何も言えなくなった。',
+      choices: [
+        { label: '何も買わずに出る', hint: '演奏+1 / 体力-2', run: function (st) { fx(st, { skill: 1, stamina: -2 }); return '家で1時間練習した。悔しさは燃料になる。'; } },
+        { label: '小物を買う', hint: '-¥3,500 / 演奏+2', run: function (st) { fx(st, { money: -3500, skill: 2 }); return 'ピックとストラップ。買っただけで上手くなった気がする。'; } }
+      ]
+    },
+    {
+      id: 'rival', emoji: '🤯', title: '格上の対バン', weight: 5, cond: function (st) { return st.fans >= 300; },
+      body: '対バンが、明らかに格上だった。しかも全員20歳。',
+      choices: [
+        { label: '悔しくて練習する', hint: '体力-12 / 演奏+3', run: function (st) { fx(st, { stamina: -12, skill: 3 }); return '帰り道、イヤホンでずっと自分の音を聴いていた。'; } },
+        { label: '素直に飲む', hint: '-¥3,000 / ファン+2', run: function (st) { fx(st, { money: -3000, stamina: -4, fans: 2 }); return '「一緒にやりましょう」と言われた。社交辞令でも嬉しい。'; } }
+      ]
+    },
+    {
+      id: 'doomscroll', emoji: '📲', title: 'TikTokの沼', weight: 5,
+      body: 'TikTokを開いたら3時間経っていた。参考にすべき動画は1本も覚えていない。',
+      choices: [
+        { label: '1本だけ撮る', hint: '体力-4 / バズ+', run: function (st) { fx(st, { stamina: -4, buzz: 4 }); return '撮った。編集は明日やる。明日やる。'; } },
+        { label: '寝る', hint: '体力+6', run: function (st) { fx(st, { stamina: 6 }); return '寝た。これが正解かもしれない。'; } }
+      ]
+    },
+    /* ---- 素質イベント ---- */
+    {
+      id: 'connection', emoji: '🤝', title: '先輩からの紹介', weight: 8,
+      cond: function (st) { return st.talent.personality.rank === 'S' || st.talent.personality.rank === 'A'; },
+      body: 'いつもよくしてくれる先輩から「今度のイベント、1枠空いてるけど出る？」と連絡。人がいいと、こういう連絡が来る。',
+      choices: [
+        { label: '出る', hint: '+¥15,000 / ファン+ / 体力-12', run: function (st) { fx(st, { money: 15000, stamina: -12, fans: 8, buzz: 6, fansMul: 1.02 }); return 'ギャラが出た。初めて、ライブでお金をもらった。'; } },
+        { label: '今回は遠慮する', hint: '体力+2', run: function (st) { fx(st, { stamina: 2 }); return '「次はぜひ」と言った。次の連絡は、まだ来ない。'; } }
+      ]
+    },
+    {
+      id: 'street_scout', emoji: '🕶️', title: '駅前で声をかけられた', weight: 6,
+      cond: function (st) { return st.talent.looks.rank === 'S' || st.talent.looks.rank === 'A'; },
+      body: '駅前で「モデルさんですか？」と声をかけられた。たぶんスカウトか、詐欺か、その両方。',
+      choices: [
+        {
+          label: '話を聞いてみる', hint: 'ファン+ / たぶん怪しい', run: function (st) {
+            if (chance(st, 0.6)) { fx(st, { fans: Math.max(4, Math.round(st.fans * 0.03)), buzz: 5 }); return 'プロフィール写真を撮ってもらった。顔が強いと、こういうことが起きる。'; }
+            fx(st, { stamina: -4, money: -3000 }); return '「登録料」を払わされそうになった。逃げた。';
+          }
+        },
+        { label: '無視して歩く', hint: '体力+1', run: function (st) { fx(st, { stamina: 1 }); return '正解。世の中には、顔だけで近づいてくる人がいる。'; } }
+      ]
+    },
+    {
+      id: 'goukon', emoji: '💋', title: '合コンの誘い', weight: 5,
+      cond: function (st) { return st.talent.charm.rank === 'B' || st.talent.charm.rank === 'C' || st.talent.charm.rank === 'D'; },
+      body: '友人の友人から「合コン行きません？」とLINE。金曜の夜、スタジオは空いている。',
+      choices: [
+        { label: '行く', hint: '-¥4,000 / 体力-8 / 女癖が加速', run: function (st) { fx(st, { money: -4000, stamina: -8, buzz: 3, fans: 2 }); return '楽しかった。名前を3人覚えたが、たぶん向こうは1人も覚えていない。'; } },
+        { label: 'スタジオに行く', hint: '演奏+1', run: function (st) { fx(st, { stamina: -6, skill: 1 }); return '正しい選択。たぶん、10年後に効く。'; } }
+      ]
+    },
+    /* ---- 初めての箱（慣れない様子） ---- */
+    {
+      id: 'aw_door', emoji: '🚪', title: '搬入口がわからない', weight: 6, hidden: true,
+      body: '初めての箱。搬入口を探して楽屋口を3回間違えた。最後に案内してくれたのは、お客さんだった。',
+      choices: [
+        { label: '素直に事務所へ戻って聞く', hint: '体力-3', run: function (st) { fx(st, { stamina: -3 }); return '5分で着いた。最初から聞けばよかった。'; } },
+        { label: '勘で奥へ進む', hint: '体力-6 / バズ-2', run: function (st) { fx(st, { stamina: -6, buzz: -2 }); return 'ステージ袖にいきなり出た。拍手が起きた。たぶん温かい目。'; } }
+      ]
+    },
+    {
+      id: 'aw_room', emoji: '🛋️', title: '楽屋が広すぎる', weight: 6, hidden: true,
+      body: '楽屋が4人には広すぎる。ソファが3つある。どう座ればいいのかわからない。',
+      choices: [
+        { label: '静かに準備する', hint: '演奏+1 / 体力+1', run: function (st) { fx(st, { skill: 1, stamina: 1 }); return 'いつも通りにできた。広さに慣れるまで、あと2回。'; } },
+        { label: 'はしゃぐ', hint: '体力-3 / バズ+3', run: function (st) { fx(st, { stamina: -3, buzz: 3, fans: 1 }); return 'ソファで記念撮影。SNSに上げたら、それなりにウケた。'; } }
+      ]
+    },
+    {
+      id: 'aw_monitor', emoji: '🎧', title: '返しの音が違う', weight: 6, hidden: true,
+      body: '自分の音が返ってこない。イヤモニの中は、他人のベースだけが鳴っている。',
+      choices: [
+        { label: 'PAさんに相談する', hint: '体力-2 / 演奏+1', run: function (st) { fx(st, { stamina: -2, skill: 1 }); return '直してもらった。「言ってくれればいいのに」と笑われた。'; } },
+        { label: '我慢して弾く', hint: 'バズ-3', run: function (st) { fx(st, { buzz: -3, stamina: -2 }); return '勘で弾いた。合っていたのは、たぶん3割。'; } }
+      ]
+    },
+    {
+      id: 'aw_far', emoji: '👀', title: '客席が遠い', weight: 6, hidden: true,
+      body: 'ステージが高くて、客席が遠い。どこを見ればいいのか、わからない。',
+      choices: [
+        { label: '前に出てみる', hint: 'ファン+2 / バズ+3', run: function (st) { fx(st, { fans: 2, buzz: 3, stamina: -2 }); return 'ステージの端まで歩いた。最前列が手を振ってくれた。'; } },
+        { label: 'いつもの位置で弾く', hint: '体力-1', run: function (st) { fx(st, { stamina: -1 }); return '自分の立ち位置から動けなかった。次は歩こう。'; } }
+      ]
+    },
+    {
+      id: 'aw_pa', emoji: '🎚️', title: 'PAへの注文が怖い', weight: 6, hidden: true,
+      body: '「もうちょい、俺の声を前に」と言いたい。でも、PAさんの顔が怖い。',
+      choices: [
+        { label: '勇気を出して言う', hint: '演奏+1 / バズ+2', run: function (st) { fx(st, { skill: 1, buzz: 2 }); return '「了解です」とすぐ直してくれた。怖くなかった。'; } },
+        { label: '諦める', hint: 'バズ-2', run: function (st) { fx(st, { buzz: -2 }); return '本番、声が埋もれた。言えばよかった。'; } }
+      ]
+    },
+    /* ---- スキャンダル ---- */
+    {
+      id: 'scandal', emoji: '📸', title: '週刊誌から連絡', weight: 1, hidden: true,
+      body: '知らない番号から電話。「お二人の関係について、少しお話を」——心当たりが、ある。',
+      choices: [
+        {
+          label: '正直に話して謝罪する', hint: 'ファン減 / ダメージ小', run: function (st) {
+            var sev = SCANDAL_SEV[st.talent.charm.rank] || 1;
+            st.scandals = (st.scandals || 0) + 1;
+            fx(st, { fans: -Math.round(st.fans * 0.05 * sev), buzz: -10, stamina: -8, money: -Math.round(20000 * sev) });
+            scandalCheck(st);
+            return '謝罪した。記事は小さく出た。ネットには、3日だけ残った。';
+          }
+        },
+        {
+          label: '無視して黙る', hint: '燃え広がる可能性', run: function (st) {
+            var sev = SCANDAL_SEV[st.talent.charm.rank] || 1;
+            st.scandals = (st.scandals || 0) + 1;
+            if (chance(st, 0.4)) {
+              fx(st, { fans: -Math.round(st.fans * 0.12 * sev), buzz: -25, stamina: -6, money: -Math.round(30000 * sev) });
+              scandalCheck(st);
+              return '無視したら、燃え広がった。引用リポストが止まらない。';
+            }
+            fx(st, { buzz: -6, stamina: -3 });
+            scandalCheck(st);
+            return '何事もなかった。世間は、意外と忙しい。';
+          }
+        },
+        {
+          label: '開き直ってネタにする', hint: '一発勝負', run: function (st) {
+            var sev = SCANDAL_SEV[st.talent.charm.rank] || 1;
+            st.scandals = (st.scandals || 0) + 1;
+            if (chance(st, 0.5)) { fx(st, { fansMul: 1.02, buzz: 12, stamina: -6 }); scandalCheck(st); return '「はい、そうです」と投稿した。なぜかウケた。キャラとして定着した。'; }
+            fx(st, { fans: -Math.round(st.fans * 0.18 * sev), buzz: -30, stamina: -10 });
+            scandalCheck(st);
+            return '開き直ったら、本当に燃えた。燃えすぎた。';
+          }
+        }
+      ]
+    }
+  ];
+
+  /* ---------- ブレイクスルー（低確率・条件付き） ---------- */
+
+  var BREAKS = [
+    {
+      id: 'viral', emoji: '🚀', title: 'TikTokでバズった', tag: 'BREAKTHROUGH',
+      body: '先週の動画が40万再生。通知が止まらない。DMには「どこで買えますか」。',
+      gate: function () { return true; },
+      p: function (st) { return 0.0016 + st.skill * 0.00002 + st.releases * 0.0003 + Math.min(st.fans / 25000, 1) * 0.0032; },
+      choices: [
+        { label: '勢いで毎日投稿する', hint: '体力-20 / もっと伸ばす', run: function (st) { fx(st, { stamina: -20, buzz: 25, fansMul: 1.45 }); addFans(st, 5); return '1週間、毎日投稿した。指が痛い。フォロワーが倍になった。'; } },
+        { label: 'いつものペースを守る', hint: '体力そのまま / 伸びは控えめ', run: function (st) { fx(st, { fansMul: 1.22 }); addFans(st, 3); return '無理はしない。バズは波。波に乗りすぎると船が沈む。'; } }
+      ]
+    },
+    {
+      id: 'editorial', emoji: '🎼', title: '公式プレイリスト入り', tag: 'BREAKTHROUGH',
+      body: '大手プレイリストの「深夜のドライブ」枠に追加された。あなたの曲は48位。',
+      gate: function (st) { return st.releases >= 1; },
+      p: function (st) { return 0.0016 + st.releases * 0.0004 + st.skill * 0.00001; },
+      choices: [
+        { label: 'SNSで全力拡散', hint: '配信収入アップ / 体力-4', run: function (st) { fx(st, { passiveMult: 1.35, fansMul: 1.12, stamina: -4, buzz: 8 }); return 'ストーリーで7回投稿した。友人が「しつこい」と言った。効果はあった。'; } },
+        { label: '静かに見守る', hint: '配信収入アップ', run: function (st) { fx(st, { passiveMult: 1.2, fansMul: 1.07 }); return '何もしなかった。数字だけが静かに増えていく。'; } }
+      ]
+    },
+    {
+      id: 'festival', emoji: '🎪', title: 'フェス出演オファー', tag: 'BREAKTHROUGH',
+      body: '夏フェスの第3ステージに空きが出た。出演料は実費のみ、と書いてある。',
+      gate: function (st) { return st.fans >= 2000; },
+      p: function (st) { return 0.0012 + Math.min(st.fans / 20000, 1) * 0.0035; },
+      choices: [
+        { label: '出る', hint: '+¥50,000 / ファン大幅増', run: function (st) { fx(st, { money: 50000, stamina: -20, buzz: 30, fansMul: 1.28 }); return '昼過ぎのステージ。知らない人が200人くらい見ていた。最高だった。'; } },
+        { label: '日程がきついので断る', hint: 'バズ-5', run: function (st) { fx(st, { buzz: -5 }); return '断った。半年後、その枠に出たバンドが売れていた。'; } }
+      ]
+    },
+    {
+      id: 'label', emoji: '📜', title: 'レーベルから連絡', tag: 'BREAKTHROUGH',
+      body: 'インディーズレーベルのA&Rが「一度話しませんか」とDMをくれた。条件は、まだ何も書いていない。',
+      gate: function (st) { return st.fans >= 8000 && st.skill >= 55 && st.releases >= 4 && !st.label; },
+      p: function (st) { return 0.0010 + Math.min(st.fans / 20000, 1) * 0.0038; },
+      choices: [
+        {
+          label: '契約する', hint: '契約金+ / 武道館への道が開く', run: function (st) {
+            st.label = true;
+            fx(st, { money: 600000, fansMul: 1.25, buzz: 20, passiveMult: 1.8 });
+            return '契約した。契約金60万円。スタッフが3人増えた。もう、ひとりじゃない。';
+          }
+        },
+        { label: 'もう少し自分たちでやる', hint: 'ファン+5% / バズ+10', run: function (st) { fx(st, { fansMul: 1.05, buzz: 10 }); addFans(st, 3); return '「もう少し自分たちでやってみたいんです」と言った。担当者は「連絡待ってます」と笑った。'; } }
+      ]
+    },
+    {
+      id: 'tieup', emoji: '📺', title: 'タイアップの話', tag: 'BREAKTHROUGH',
+      body: '深夜アニメのエンディングに使いたい、と連絡が来た。',
+      gate: function (st) { return st.fans >= 12000; },
+      p: function (st) { return 0.0012 + Math.min(st.fans / 20000, 1) * 0.002; },
+      choices: [
+        { label: '受ける', hint: '+¥250,000 / 認知アップ', run: function (st) { fx(st, { money: 250000, stamina: -8, buzz: 25, fansMul: 1.1, passiveMult: 1.2 }); return 'OAの夜、TLがざわついた。「あの曲だ」と言われた。'; } },
+        { label: '世界観が合わないので断る', hint: 'バズ+3', run: function (st) { fx(st, { buzz: 3 }); return '断った。あとで少しだけ後悔した。少しだけ。'; } }
+      ]
+    }
+  ];
+
+  function findEventDef(id) {
+    for (var i = 0; i < EVENTS.length; i++) if (EVENTS[i].id === id) return EVENTS[i];
+    for (var j = 0; j < BREAKS.length; j++) if (BREAKS[j].id === id) return BREAKS[j];
+    return null;
+  }
+
+  function scandalCheck(st) {
+    if ((st.scandals || 0) >= 4 && st.status === 'playing') {
+      st.status = 'gameover';
+      st.endReason = 'breakup';
+      log(st, '💀 4度目のスキャンダルで、メンバーが抜けた。バンドは解散した。', 'bad', '');
+    }
+  }
+
+  function rollScandal(st) {
+    var base = SCANDAL_BASE[st.talent.charm.rank] || 0;
+    if (!base) return false;
+    var exposure = 0.25 + Math.min(st.fans / 3000, 1) * 0.75;
+    if (!chance(st, base * exposure)) return false;
+    st.pendingEvent = { id: 'scandal', kind: 'event' };
+    return true;
+  }
+
+  function rollAwkward(st) {
+    if (st.justPlayedTier === null || st.justPlayedTier === undefined) return false;
+    if (st.justPlayedTier < 1) return false;
+    if (st.justPlayedPlays > 1) return false;
+    if (!chance(st, 0.62)) return false;
+    var pool = [];
+    for (var i = 0; i < EVENTS.length; i++) if (EVENTS[i].hidden && EVENTS[i].id.indexOf('aw_') === 0) pool.push(EVENTS[i]);
+    var e = pick(st, pool);
+    st.pendingEvent = { id: e.id, kind: 'event' };
+    return true;
+  }
+
+  function rollWeekEvent(st) {
+    if (rollScandal(st)) return;
+    if (rollAwkward(st)) return;
+    if (rollBreakthrough(st)) return;
+    if (!chance(st, BAL.eventChance)) return;
+    var pool = [];
+    for (var i = 0; i < EVENTS.length; i++) {
+      var e = EVENTS[i];
+      if (e.hidden) continue;
+      if (e.once && st.seen[e.id]) continue;
+      if (e.cond && !e.cond(st)) continue;
+      for (var w = 0; w < (e.weight || 5); w++) pool.push(e);
+    }
+    if (!pool.length) return;
+    var e2 = pick(st, pool);
+    st.pendingEvent = { id: e2.id, kind: 'event' };
+  }
+
+  function rollBreakthrough(st) {
+    var hits = [];
+    for (var i = 0; i < BREAKS.length; i++) {
+      var b = BREAKS[i];
+      if (b.gate && !b.gate(st)) continue;
+      if (chance(st, b.p(st))) hits.push(b);
+    }
+    if (!hits.length) return false;
+    var chosen = hits[Math.floor(rnd(st) * hits.length)];
+    st.pendingEvent = { id: chosen.id, kind: 'break' };
+    return true;
+  }
+
+  function resolveEvent(st, idx) {
+    if (!st.pendingEvent) return { ok: false, msg: 'イベントがない' };
+    var def = findEventDef(st.pendingEvent.id);
+    if (!def) { st.pendingEvent = null; return { ok: false, msg: 'イベント不明' }; }
+    var ch = def.choices[idx] || def.choices[0];
+    var before = snap(st);
+    var text = '';
+    try { text = ch.run(st) || ''; } catch (err) { text = '……何かが起きた。'; }
+    var deltas = diff(before, snap(st));
+    st.seen[def.id] = true;
+    st.pendingEvent = null;
+    checkVenue(st);
+    recomputePassive(st);
+    log(st, (def.emoji || '❓') + ' <b>' + esc(def.title) + '</b> — ' + esc(ch.label), 'evt', '');
+    log(st, text, 'evt', '');
+    return { ok: true, text: text, deltas: deltas, def: def, choice: ch };
+  }
+
+  /* ================= 週の締め ================= */
+
+  function payMonth(st) {
+    var items = fixedItems(st), total = 0, i;
+    for (i = 0; i < items.length; i++) total += items[i].amount;
+    addMoney(st, -total);
+    var streams = st.passive;
+    if (streams > 0) {
+      addMoney(st, streams);
+      st.lifetime.streams += streams;
+      if (st.yearStats) st.yearStats.streams += streams;
+    }
+    st.lastMonth = { items: items, total: total, streams: streams, year: st.year, week: st.week };
+    log(st, '🏠 固定費 −<b>' + yen(total) + '</b>（家賃・機材ローン・サブスク・活動費）', 'bad', '');
+    if (streams > 0) log(st, '🎧 配信収入 +<b>' + yen(streams) + '</b>', 'good', '');
+    if (st.money < 0) {
+      st.stamina = clamp(st.stamina - 8, 0, 100);
+      log(st, '⚠️ 口座がマイナス。来月までに埋めないと、まずい。', 'bad', '');
+    }
+    return { total: total, streams: streams };
+  }
+
+  function collapse(st) {
+    addMoney(st, -12000);
+    st.stamina = 45;
+    st.buzz = clamp(st.buzz - 10, 0, 100);
+    log(st, '🚑 倒れた。救急車。検査代 <b>-¥12,000</b>。しばらく安静。', 'bad', '');
+  }
+
+  function finishWeek(st) {
+    if (st.status !== 'playing') return { monthly: false };
+    st.week += 1;
+    st.totalWeeks += 1;
+    var regen = BAL.weekRegen + (PER_REGEN[st.talent.personality.rank] || 0);
+    st.stamina = clamp(st.stamina + regen, 0, 100);
+    st.buzz = clamp(st.buzz - (st.buzz > 55 ? 3 : 1), 0, 100);
+
+    if (st.stamina <= 0) collapse(st);
+
+    var monthly = (st.totalWeeks % 4 === 0);
+    var payInfo = null;
+    if (monthly) payInfo = payMonth(st);
+
+    recomputePassive(st);
+
+    st.justPlayedTier = null;
+    st.justPlayedPlays = 0;
+
+    if (st.money < BAL.debtLimit) {
+      st.status = 'gameover';
+      st.endReason = 'debt';
+      log(st, '💀 借金が限界を超えた。活動休止。', 'bad', '');
+      return { monthly: monthly, payInfo: payInfo };
+    }
+
+    if (st.week > 52) {
+      st.week = 52;
+      st.status = 'yearEnd';
+      log(st, '🎬 ' + st.year + '年目、終了。', 'sys', '');
+    }
+    return { monthly: monthly, payInfo: payInfo };
+  }
+
+  function nextYear(st) {
+    st.year += 1;
+    st.week = 1;
+    st.status = 'playing';
+    st.yearStats = freshYearStats(st);
+    log(st, '🎬 ' + st.year + '年目スタート。家賃は、待ってくれない。', 'sys', '');
+    return st;
+  }
+
+  function retire(st) {
+    st.status = 'gameover';
+    st.endReason = 'retire';
+    return st;
+  }
+
+  /* ================= 評価 ================= */
+
+  function scoreOf(st) {
+    var s = st.fans * 8 + st.skill * 900 + st.releases * 25000 + st.lifetime.liveSold * 40 +
+      st.venue * 80000 + st.totalWeeks * 150 + Math.max(0, st.money) * 0.4;
+    if (st.label) s += 400000;
+    if (st.status === 'budokan') s += 3000000;
+    return Math.round(s);
+  }
+
+  function titleFor(st) {
+    var f = st.fans;
+    var rank;
+    if (st.status === 'budokan') rank = '伝説の';
+    else if (f >= 20000) rank = '武道館の';
+    else if (f >= 5000) rank = '全国区の';
+    else if (f >= 1200) rank = 'クアトロの';
+    else if (f >= 350) rank = 'サーキットの';
+    else if (f >= 80) rank = '小箱の';
+    else rank = '路上の';
+
+    var nick;
+    switch (st.part) {
+      case 'vocal': nick = f >= 5000 ? 'カリスマ・ボーカリスト' : '声だけはデカいボーカリスト'; break;
+      case 'guitar': nick = st.lifetime.liveSold > 200 ? 'シールドを踏むギタリスト' : 'チューニングに命をかけるギタリスト'; break;
+      case 'bass': nick = f >= 5000 ? '誰も気づかない名ベーシスト' : '誰も気づかないベーシスト'; break;
+      default: nick = (st.skill >= 70 && st.money > 0) ? '節約キーボーディスト' : '白玉の魔術師'; break;
+    }
+    var extra = '';
+    if (st.endReason === 'breakup') extra = '（元・バンドマン）';
+    else if (st.money < 0) extra = '（借金まみれ）';
+    else if (st.money > 1000000) extra = '（成金）';
+    return rank + nick + extra;
+  }
+
+  function summary(st) {
+    return {
+      band: st.band,
+      part: PARTS[st.part].name,
+      talent: talentLine(st),
+      talentLabel: st.talent.label,
+      year: st.year,
+      weekLabel: weekLabel(st.week),
+      fans: st.fans,
+      venue: VENUES[st.venue].name,
+      venueEmoji: VENUES[st.venue].emoji,
+      releases: st.releases,
+      money: st.money,
+      skill: Math.round(st.skill * 10) / 10,
+      lives: st.lifetime.lives,
+      sold: st.lifetime.liveSold,
+      bestSold: st.lifetime.bestSold,
+      label: st.label,
+      scandals: st.scandals || 0,
+      title: titleFor(st),
+      score: scoreOf(st),
+      status: st.status,
+      endReason: st.endReason,
+      passive: st.passive,
+      weeks: st.totalWeeks
+    };
+  }
+
+  /* ================= 保存 ================= */
+
+  function save(st) {
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(st)); } catch (e) { }
+  }
+  function loadSave() {
+    try {
+      var raw = localStorage.getItem(SAVE_KEY);
+      if (!raw) return null;
+      var o = JSON.parse(raw);
+      if (!o || o.v !== SAVE_VERSION || !o.band) return null;
+      if (!o.lifetime) o.lifetime = { earned: 0, spent: 0, streams: 0, liveSold: 0, lives: 0, songs: 0, works: 0, studios: 0, posts: 0, rests: 0 };
+      if (!o.seen) o.seen = {};
+      if (!o.talent) o.talent = rollTalent(12345);
+      if (!o.venuePlays) o.venuePlays = [0, 0, 0, 0, 0, 0];
+      if (o.scandals === undefined) o.scandals = 0;
+      if (!o.yearStats) o.yearStats = freshYearStats(o);
+      return o;
+    } catch (e) { return null; }
+  }
+  function clearSave() { try { localStorage.removeItem(SAVE_KEY); } catch (e) { } }
+
+  function loadBest() {
+    try { var raw = localStorage.getItem(BEST_KEY); return raw ? JSON.parse(raw) : null; } catch (e) { return null; }
+  }
+  function saveBest(st) {
+    try {
+      var b = loadBest();
+      var s = scoreOf(st);
+      if (!b || s > b.score) {
+        localStorage.setItem(BEST_KEY, JSON.stringify({ score: s, fans: st.fans, year: st.year, title: titleFor(st), band: st.band }));
+      }
+    } catch (e) { }
+  }
+
+  /* ================= ロジック公開 ================= */
+
+  var Logic = {
+    newGame: newGame,
+    applyAction: applyAction,
+    actionMeta: actionMeta,
+    canAct: canAct,
+    resolveEvent: resolveEvent,
+    finishWeek: finishWeek,
+    nextYear: nextYear,
+    retire: retire,
+    summary: summary,
+    scoreOf: scoreOf,
+    titleFor: titleFor,
+    talentLine: talentLine,
+    rollTalent: rollTalent,
+    fixedItems: fixedItems,
+    fixedTotal: fixedTotal,
+    weekLabel: weekLabel,
+    yen: yen,
+    comma: comma,
+    save: save,
+    loadSave: loadSave,
+    clearSave: clearSave,
+    loadBest: loadBest,
+    saveBest: saveBest,
+    findEventDef: findEventDef,
+    checkVenue: checkVenue,
+    recomputePassive: recomputePassive,
+    VENUES: VENUES,
+    PARTS: PARTS,
+    BAL: BAL,
+    ACTIONS: ACTIONS,
+    EVENTS: EVENTS,
+    BREAKS: BREAKS,
+    TALENTS: TALENTS,
+    TALENT_FX: TALENT_FX,
+    TRAITS: TRAITS
+  };
+
+  /* ================= 箱のイラスト（SVG） ================= */
+
+  function stageSvg(tier, fans) {
+    var pal = [
+      { a: '#122040', b: '#05070f', glow: '#4d7cff' },
+      { a: '#241016', b: '#070609', glow: '#ff6a5c' },
+      { a: '#220f2a', b: '#08060d', glow: '#ff2e88' },
+      { a: '#1b1230', b: '#07060d', glow: '#a78bfa' },
+      { a: '#0d1738', b: '#05060f', glow: '#2ee6ff' },
+      { a: '#1d1438', b: '#06040f', glow: '#ffd166' }
+    ][tier];
+
+    var s = '<svg viewBox="0 0 400 110" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">';
+    s += '<defs>' +
+      '<linearGradient id="wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + pal.a + '"/><stop offset=".7" stop-color="' + pal.b + '"/><stop offset="1" stop-color="#05050a"/></linearGradient>' +
+      '<radialGradient id="glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="' + pal.glow + '" stop-opacity=".5"/><stop offset="1" stop-color="' + pal.glow + '" stop-opacity="0"/></radialGradient>' +
+      '<linearGradient id="beam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + pal.glow + '" stop-opacity=".5"/><stop offset="1" stop-color="' + pal.glow + '" stop-opacity="0"/></linearGradient>' +
+      '<linearGradient id="floor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + pal.glow + '" stop-opacity=".30"/><stop offset=".55" stop-color="#1a0f1a"/><stop offset="1" stop-color="#0b0710"/></linearGradient>' +
+      '</defs>';
+    s += '<rect width="400" height="110" fill="url(#wall)"/>';
+
+    /* ============ 路上（Tier 0） ============ */
+    if (tier === 0) {
+      s += '<g fill="#0b1329" opacity=".95">' +
+        '<rect x="-6" y="38" width="64" height="48"/><rect x="56" y="24" width="46" height="62"/>' +
+        '<rect x="286" y="32" width="72" height="54"/><rect x="354" y="46" width="52" height="40"/></g>';
+      for (var w = 0; w < 18; w++) {
+        var wx = 4 + (w % 6) * 9 + (w >= 6 ? 54 : 0) + (w >= 12 ? 232 : 0);
+        var wy = 46 + Math.floor((w % 12) / 6) * 10;
+        s += '<rect x="' + wx + '" y="' + wy + '" width="3.2" height="4.2" fill="#ffd166" opacity="' + (0.10 + (w % 4) * 0.05) + '"/>';
+      }
+      s += '<circle cx="336" cy="14" r="6.5" fill="#dbe7ff" opacity=".30"/>';
+      s += '<rect y="84" width="400" height="26" fill="#070910"/>';
+      s += '<rect x="46" y="26" width="2" height="58" fill="#2a3450"/>' +
+        '<circle cx="47" cy="24" r="4" fill="#ffe9a8" opacity=".95"/>' +
+        '<ellipse cx="47" cy="84" rx="30" ry="8" fill="url(#glow)" opacity=".5"/>';
+      /* 機材 */
+      s += '<rect x="166" y="64" width="32" height="20" rx="2" fill="#20202e" stroke="#3a3a55"/>' +
+        '<circle cx="182" cy="74" r="6" fill="#2e2e42"/>';
+      s += '<rect x="216" y="48" width="1.8" height="36" fill="#4a4a62"/>' +
+        '<circle cx="216.9" cy="46" r="2.8" fill="#7a7a95"/>';
+      s += '<rect x="118" y="82" width="46" height="4" rx="2" fill="#1a1a28"/>';
+      s += '<rect x="252" y="74" width="28" height="10" rx="2" fill="#2a2214" stroke="#7a6334"/>' +
+        '<circle cx="259" cy="79" r="1.7" fill="#ffd166"/><circle cx="266" cy="78" r="1.5" fill="#ffd166"/>';
+    }
+
+    /* ============ ライブハウス（Tier 1-4） ============ */
+    if (tier >= 1 && tier <= 4) {
+      /* 低い天井のパイプ */
+      if (tier <= 2) {
+        for (var p2 = 0; p2 < 2; p2++) {
+          s += '<rect x="0" y="' + (26 + p2 * 5) + '" width="400" height="1.8" fill="#33334a" opacity=".85"/>';
+        }
+        for (var q2 = 0; q2 < 8; q2++) {
+          s += '<rect x="' + (20 + q2 * 52) + '" y="24" width="1.8" height="12" fill="#2a2a3a"/>';
+        }
+      }
+      /* ステージ背後のLED */
+      if (tier >= 3) {
+        s += '<rect x="116" y="34" width="168" height="30" rx="3" fill="#0a0a15" stroke="#35354e"/>';
+        for (var e = 0; e < 8; e++) {
+          s += '<rect x="' + (123 + e * 19.5) + '" y="' + (52 - (e % 4) * 4) + '" width="12" height="' + (9 + (e % 4) * 4) + '" fill="' + pal.glow + '" opacity=".30"/>';
+        }
+      }
+      /* トラスと照明 */
+      if (tier >= 2) {
+        s += '<rect x="14" y="26" width="372" height="3" rx="1.5" fill="#2c2c40"/>';
+        var lamps = tier === 2 ? 4 : 6;
+        for (var L = 0; L < lamps; L++) {
+          var lx = 46 + L * (308 / (lamps - 1));
+          s += '<rect x="' + (lx - 3.5) + '" y="28" width="7" height="4" rx="1" fill="#1a1a24"/>';
+          s += '<circle cx="' + lx + '" cy="34" r="3" fill="' + (L % 2 ? '#ff2e88' : '#2ee6ff') + '"/>';
+          s += '<polygon class="beam" style="animation-delay:-' + (L * 0.6).toFixed(1) + 's" points="' +
+            (lx - 1.5) + ',34 ' + (lx + 1.5) + ',34 ' + (lx + 13) + ',80 ' + (lx - 13) + ',80" fill="url(#beam)" opacity=".5"/>';
+        }
+      }
+      /* ステージ背後の光 */
+      s += '<ellipse cx="200" cy="64" rx="150" ry="20" fill="url(#glow)" opacity=".30"/>';
+      /* 客席の背後の光 */
+      s += '<ellipse cx="200" cy="96" rx="205" ry="20" fill="url(#glow)" opacity=".38"/>';
+      /* ステージ */
+      s += '<rect x="20" y="80" width="360" height="5" rx="2" fill="#4a4a68"/>';
+      s += '<rect x="20" y="85" width="360" height="3" fill="#0d0d18"/>';
+      s += '<rect x="20" y="86" width="360" height="1.4" fill="' + pal.glow + '" opacity=".55"/>';
+      s += '<rect y="86" width="400" height="24" fill="url(#floor)"/>';
+      /* ドラム */
+      if (tier >= 2) {
+        s += '<circle cx="146" cy="66" r="12" fill="#1b1b28" stroke="#55557a"/>' +
+          '<circle cx="146" cy="66" r="5.5" fill="#101019"/>' +
+          '<rect x="137" y="76" width="18" height="4" fill="#15151f"/>';
+      }
+      /* アンプ */
+      s += '<rect x="70" y="58" width="28" height="22" rx="2" fill="#1a1a28" stroke="#55557a"/>' +
+        '<circle cx="84" cy="69" r="6" fill="#34344a"/>';
+      /* キーボード */
+      s += '<rect x="236" y="68" width="50" height="7" rx="1.5" fill="#2a2a3c" stroke="#60608a"/>' +
+        '<rect x="258" y="75" width="2.2" height="5" fill="#2a2a3a"/>' +
+        '<rect x="241" y="75" width="2.2" height="5" fill="#2a2a3a"/>';
+      /* マイク */
+      s += '<rect x="199" y="50" width="1.8" height="30" fill="#4a4a62"/>' +
+        '<circle cx="199.9" cy="48" r="2.8" fill="#7a7a95"/>';
+      /* モニター */
+      s += '<rect x="306" y="74" width="22" height="6" rx="1.5" fill="#1c1c2a" stroke="#4a4a68"/>';
+      /* 演奏するメンバーのシルエット */
+      function fig(x, baseY, h) {
+        var hr = h * 0.13;
+        var hy = baseY - h + hr;
+        var sy = hy + hr * 1.25;
+        var w = h * 0.16;
+        return '<circle cx="' + x + '" cy="' + hy + '" r="' + hr + '"/>' +
+          '<path d="M' + (x - w) + ' ' + baseY + ' L' + (x - w) + ' ' + (sy + hr) + ' Q' + (x - w) + ' ' + sy + ' ' + x + ' ' + sy +
+          ' Q' + (x + w) + ' ' + sy + ' ' + (x + w) + ' ' + (sy + hr) + ' L' + (x + w) + ' ' + baseY + ' Z"/>';
+      }
+      s += '<g fill="#07070d">' +
+        fig(199, 80, 31) + fig(262, 80, 26) +
+        (tier >= 2 ? fig(146, 80, 30) : '') +
+        (tier >= 3 ? fig(116, 80, 29) : '') +
+        '</g>';
+      /* バリケード */
+      if (tier >= 3) {
+        s += '<rect x="0" y="86" width="400" height="1.6" fill="#454563" opacity=".9"/>';
+      }
+    }
+
+    /* ============ 武道館（Tier 5） ============ */
+    if (tier === 5) {
+      /* 八角形の屋根（うっすら） */
+      s += '<g stroke="#4a4272" stroke-width="1" fill="none" opacity=".45">' +
+        '<polygon points="200,8 300,24 338,50 300,76 200,84 100,76 62,50 100,24"/>' +
+        '<polygon points="200,20 268,32 294,50 268,68 200,74 132,68 106,50 132,32"/></g>';
+      s += '<rect x="128" y="22" width="144" height="7" rx="2" fill="#1e1840" stroke="#4a4272" opacity=".7"/>';
+      /* 4方向のスポット */
+      var spots = [[40, 6], [360, 6], [74, 10], [326, 10]];
+      for (var k = 0; k < spots.length; k++) {
+        var bx = spots[k][0];
+        s += '<polygon class="beam" style="animation-delay:-' + (k * 0.8).toFixed(1) + 's" points="' +
+          (bx - 2) + ',' + spots[k][1] + ' ' + (bx + 2) + ',' + spots[k][1] + ' ' +
+          (200 + (k < 2 ? 52 : -52)) + ',74 ' + (200 + (k < 2 ? 14 : -14)) + ',74" fill="url(#beam)" opacity=".55"/>';
+      }
+      /* 客席の光 */
+      s += '<ellipse cx="200" cy="86" rx="200" ry="22" fill="url(#glow)" opacity=".35"/>';
+      /* センターステージ */
+      s += '<ellipse cx="200" cy="70" rx="96" ry="13" fill="#1b1434" stroke="#4a4272"/>' +
+        '<ellipse cx="200" cy="68" rx="90" ry="9" fill="url(#glow)" opacity=".45"/>';
+      /* メンバー（小さく） */
+      s += '<g fill="#07070d">' +
+        '<circle cx="172" cy="60" r="2.6"/><path d="M167 70 L167 64 Q167 62.6 172 62.6 Q177 62.6 177 64 L177 70 Z"/>' +
+        '<circle cx="200" cy="58" r="2.8"/><path d="M194.6 70 L194.6 63 Q194.6 61.4 200 61.4 Q205.4 61.4 205.4 63 L205.4 70 Z"/>' +
+        '<circle cx="228" cy="60" r="2.6"/><path d="M223 70 L223 64 Q223 62.6 228 62.6 Q233 62.6 233 64 L233 70 Z"/>' +
+        '</g>';
+      /* アリーナ客席 */
+      var dots = '';
+      for (var a2 = 0; a2 < 76; a2++) {
+        var px2 = 6 + a2 * 5.2;
+        var py2 = 84 + (a2 % 3) * 7 + Math.sin(a2 * 1.3) * 2.6;
+        var ss = 1.5 + ((a2 * 7) % 3) * 0.6;
+        dots += '<g class="crowd" style="animation-delay:-' + ((a2 % 20) / 10).toFixed(1) + 's">' +
+          '<circle cx="' + px2.toFixed(1) + '" cy="' + py2.toFixed(1) + '" r="' + ss.toFixed(1) + '" fill="#05050a"/>' +
+          '<path d="M' + (px2 - ss * 1.9).toFixed(1) + ' ' + (py2 + 2.6).toFixed(1) + ' q' + (ss * 1.9).toFixed(1) + ' -' + (ss * 3.2).toFixed(1) + ' ' + (ss * 3.8).toFixed(1) + ' 0 z" fill="#05050a"/></g>';
+      }
+      s += dots;
+      /* ペンライト */
+      for (var pl = 0; pl < 26; pl++) {
+        var lx2 = 10 + ((pl * 37) % 380);
+        var ly2 = 86 + ((pl * 13) % 18);
+        s += '<circle cx="' + lx2 + '" cy="' + ly2 + '" r="1.1" fill="' + (pl % 3 === 0 ? '#ffd166' : (pl % 2 ? '#2ee6ff' : '#ff2e88')) + '" opacity=".8"/>';
+      }
+    }
+
+    /* ============ 客席シルエット（Tier 0-4） ============ */
+    if (tier < 5) {
+      var n = 2 + Math.round(Math.sqrt(Math.max(fans, 1)) * 0.55 * (1 + tier * 0.25));
+      n = clamp(n, 6, 48);
+      if (tier === 0) n = clamp(1 + Math.round(fans / 25), 1, 5);
+
+      var rows = Math.min(3, Math.max(1, Math.ceil(n / 16)));
+      var per = Math.ceil(n / rows);
+      var crowd = '';
+      for (var r3 = 0; r3 < rows; r3++) {
+        var y = 101 - r3 * 10;
+        var count = Math.min(per, n - r3 * per);
+        if (count <= 0) break;
+        var span = 386 - r3 * 18;
+        var x0 = 7 + r3 * 9;
+        for (var i3 = 0; i3 < count; i3++) {
+          var t3 = count === 1 ? 0.5 : i3 / (count - 1);
+          var px = x0 + t3 * span + (((i3 * 37) % 9) - 4) * 1.1;
+          var sc = 0.9 + ((i3 * 13) % 6) / 16;
+          var hr = 4.2 * sc;
+          var headY = y - 9.2 * sc;
+          crowd += '<g class="crowd" style="animation-delay:-' + (((i3 * 7) % 20) / 10).toFixed(1) + 's">';
+          crowd += '<circle cx="' + px.toFixed(1) + '" cy="' + headY.toFixed(1) + '" r="' + hr.toFixed(1) + '" fill="#05050a" stroke="#2ee6ff" stroke-opacity=".35" stroke-width=".7"/>';
+          crowd += '<path d="M' + (px - 4.4 * sc).toFixed(1) + ' ' + (y + 1.5).toFixed(1) +
+            ' q' + (4.4 * sc).toFixed(1) + ' -' + (8 * sc).toFixed(1) + ' ' + (8.8 * sc).toFixed(1) + ' 0 z" fill="#05050a"/>';
+          if (tier >= 3 && i3 % 6 === 0) {
+            crowd += '<path d="M' + (px + 2.2).toFixed(1) + ' ' + (headY + 1).toFixed(1) + ' l3 -11" stroke="#05050a" stroke-width="2.2" stroke-linecap="round"/>';
+          }
+          crowd += '</g>';
+        }
+      }
+      s += crowd;
+    }
+
+    s += '</svg>';
+    return s;
+  }
+
+  /* ================= サウンド ================= */
+
+  var Sfx = {
+    ctx: null,
+    muted: false,
+    ensure: function () {
+      if (this.ctx) return this.ctx;
+      try {
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) this.ctx = new AC();
+      } catch (e) { this.ctx = null; }
+      return this.ctx;
+    },
+    unlock: function () {
+      var c = this.ensure();
+      if (c && c.state === 'suspended' && c.resume) { try { c.resume(); } catch (e) { } }
+    },
+    seq: function (notes) {
+      if (this.muted) return;
+      var ctx = this.ensure();
+      if (!ctx) return;
+      if (ctx.state === 'suspended' && ctx.resume) { try { ctx.resume(); } catch (e) { } }
+      var t0 = ctx.currentTime + 0.01;
+      for (var i = 0; i < notes.length; i++) {
+        var n = notes[i];
+        var o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = n[2] || 'square';
+        o.frequency.setValueAtTime(n[0], t0 + n[4]);
+        if (n[5]) o.frequency.exponentialRampToValueAtTime(n[5], t0 + n[4] + n[1]);
+        g.gain.setValueAtTime(0.0001, t0 + n[4]);
+        g.gain.exponentialRampToValueAtTime(n[3] || 0.05, t0 + n[4] + 0.01);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + n[4] + n[1]);
+        o.connect(g); g.connect(ctx.destination);
+        o.start(t0 + n[4]); o.stop(t0 + n[4] + n[1] + 0.03);
+      }
+    },
+    noise: function (dur, vol) {
+      if (this.muted) return;
+      var ctx = this.ensure();
+      if (!ctx) return;
+      var len = Math.floor(ctx.sampleRate * dur);
+      var buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      var d = buf.getChannelData(0);
+      for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+      var src = ctx.createBufferSource(); src.buffer = buf;
+      var g = ctx.createGain(); g.gain.value = vol || 0.06;
+      src.connect(g); g.connect(ctx.destination); src.start();
+    },
+    tap: function () { this.seq([[520, 0.05, 'square', 0.045, 0], [700, 0.05, 'square', 0.035, 0.05]]); },
+    coin: function () { this.seq([[880, 0.07, 'square', 0.05, 0], [1320, 0.12, 'square', 0.045, 0.07]]); },
+    gain: function () { this.seq([[660, 0.06, 'triangle', 0.05, 0], [880, 0.09, 'triangle', 0.04, 0.06]]); },
+    lose: function () { this.seq([[220, 0.12, 'sawtooth', 0.05, 0], [160, 0.16, 'sawtooth', 0.04, 0.1]]); },
+    level: function () { this.seq([[523, 0.08, 'square', 0.05, 0], [659, 0.08, 'square', 0.05, 0.08], [784, 0.08, 'square', 0.05, 0.16], [1046, 0.18, 'square', 0.05, 0.24]]); },
+    live: function () { this.noise(0.5, 0.05); this.seq([[196, 0.1, 'sawtooth', 0.05, 0], [261, 0.1, 'sawtooth', 0.05, 0.1], [329, 0.2, 'sawtooth', 0.045, 0.2]]); },
+    month: function () { this.seq([[330, 0.09, 'square', 0.04, 0], [262, 0.09, 'square', 0.04, 0.09], [196, 0.2, 'square', 0.04, 0.18]]); },
+    event: function () { this.seq([[740, 0.07, 'triangle', 0.05, 0], [740, 0.07, 'triangle', 0.045, 0.11], [988, 0.16, 'triangle', 0.05, 0.22]]); },
+    win: function () {
+      this.noise(0.8, 0.07);
+      this.seq([[523, 0.1, 'square', 0.05, 0], [659, 0.1, 'square', 0.05, 0.1], [784, 0.1, 'square', 0.05, 0.2], [1046, 0.14, 'square', 0.05, 0.3], [1318, 0.3, 'square', 0.05, 0.46]]);
+    },
+    roll: function () { this.seq([[880, 0.04, 'square', 0.03, 0], [990, 0.04, 'square', 0.03, 0.05], [1100, 0.05, 'square', 0.03, 0.1]]); }
+  };
+
+  /* ================= UI ================= */
+
+  function $(id) { return document.getElementById(id); }
+
+  var UI = {
+    st: null,
+    part: 'keyboard',
+    selectedPart: 'keyboard',
+    talent: null,
+    rerolls: 0,
+    busy: false,
+    overlayOpen: false,
+    overlayClosable: false,
+    _stageKey: '',
+
+    init: function () {
+      this.loadSettings();
+      this.buildParts();
+      this.buildActions();
+      this.wire();
+      this.resetGacha();
+      this.refreshTitle();
+      this.applySoundBtn();
+      this.showScreen('title');
+    },
+
+    loadSettings: function () {
+      try {
+        var raw = localStorage.getItem(SET_KEY);
+        if (raw) { var s = JSON.parse(raw); Sfx.muted = !!s.muted; }
+      } catch (e) { }
+    },
+    saveSettings: function () {
+      try { localStorage.setItem(SET_KEY, JSON.stringify({ muted: Sfx.muted })); } catch (e) { }
+    },
+    applySoundBtn: function () {
+      var b = $('btn-sound');
+      if (b) { b.textContent = Sfx.muted ? '🔇' : '🔊'; b.style.opacity = Sfx.muted ? '.6' : '1'; }
+    },
+
+    buildParts: function () {
+      var wrap = $('part-grid');
+      if (!wrap) return;
+      var self = this;
+      wrap.innerHTML = '';
+      Object.keys(PARTS).forEach(function (k) {
+        var p = PARTS[k];
+        var b = document.createElement('button');
+        b.className = 'part-card' + (k === self.selectedPart ? ' sel' : '');
+        b.setAttribute('data-part', k);
+        b.innerHTML = '<span class="pe">' + p.emoji + '</span><span class="pn">' + p.name + '</span><span class="px">演奏' + p.skill + '</span>';
+        b.addEventListener('click', function () {
+          Sfx.unlock(); Sfx.tap();
+          self.selectedPart = k;
+          Array.prototype.forEach.call(wrap.children, function (c) { c.classList.remove('sel'); });
+          b.classList.add('sel');
+          $('part-desc').textContent = p.desc;
+        });
+        wrap.appendChild(b);
+      });
+      $('part-desc').textContent = PARTS[this.selectedPart].desc;
+    },
+
+    buildActions: function () {
+      var wrap = $('action-grid');
+      if (!wrap) return;
+      var self = this;
+      wrap.innerHTML = '';
+      ACTIONS.forEach(function (a) {
+        var b = document.createElement('button');
+        b.className = 'act';
+        b.setAttribute('data-ac', a.ac);
+        b.setAttribute('data-id', a.id);
+        b.innerHTML = '<span class="ae">' + a.emoji + '</span><span class="an">' + a.name + '</span><span class="am"></span>';
+        b.addEventListener('click', function () { self.onAction(a.id); });
+        wrap.appendChild(b);
+      });
+    },
+
+    wire: function () {
+      var self = this;
+      $('btn-dice').addEventListener('click', function () {
+        Sfx.unlock(); Sfx.tap();
+        $('input-band').value = randomBandName();
+      });
+      $('btn-roll').addEventListener('click', function () { self.rollGacha(); });
+      $('btn-start').addEventListener('click', function () { self.start(); });
+      $('btn-continue').addEventListener('click', function () { self.continueGame(); });
+      $('btn-sound').addEventListener('click', function () {
+        Sfx.muted = !Sfx.muted;
+        self.saveSettings();
+        self.applySoundBtn();
+        if (!Sfx.muted) { Sfx.unlock(); Sfx.coin(); }
+        self.toaste(Sfx.muted ? 'サウンド OFF' : 'サウンド ON');
+      });
+      $('btn-menu').addEventListener('click', function () { self.openMenu(); });
+      $('btn-profile').addEventListener('click', function () { self.openProfile(); });
+      $('cost-bar').addEventListener('click', function () { self.openMonthly(); });
+      $('overlay').addEventListener('click', function (ev) {
+        if (ev.target === $('overlay') && self.overlayClosable) self.closeOverlay();
+      });
+      document.addEventListener('pointerdown', function () { Sfx.unlock(); }, { once: true });
+
+      var inp = $('input-band');
+      inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') self.start(); });
+    },
+
+    showScreen: function (name) {
+      $('screen-title').classList.toggle('hidden', name !== 'title');
+      $('screen-game').classList.toggle('hidden', name !== 'game');
+    },
+
+    /* ---------- ガチャ ---------- */
+
+    resetGacha: function () {
+      this.talent = null;
+      this.rerolls = 0;
+      this.renderTalentCards(false);
+      var note = $('gacha-note');
+      if (note) note.textContent = '人生は選べない。でもリセマラはできる。';
+      var btn = $('btn-start');
+      if (btn) { btn.disabled = true; btn.textContent = 'ガチャを引いて結成'; }
+      var roll = $('btn-roll');
+      if (roll) roll.textContent = '🎲 ガチャを引く';
+    },
+
+    rollGacha: function () {
+      Sfx.unlock();
+      this.rerolls++;
+      this.talent = Logic.rollTalent();
+      this.renderTalentCards(true);
+      Sfx.roll();
+      var self = this;
+      setTimeout(function () { Sfx.level(); }, 220);
+      var notes = [
+        '人生は選べない。でもリセマラはできる。',
+        '2回目。まだ間に合う。',
+        '3回目。そろそろ決めよう。',
+        '4回目。もうガチャの方が本編。',
+        '5回目。いい加減にしなさい。',
+        '6回目。バンドマンは、運も実力。'
+      ];
+      $('gacha-note').textContent = notes[Math.min(this.rerolls - 1, notes.length - 1)];
+      var btn = $('btn-start');
+      btn.disabled = false;
+      btn.textContent = 'バンド結成！';
+      $('btn-roll').textContent = '🎲 リセマラする';
+      // 軽く揺らす
+      var wrap = $('talent-grid');
+      wrap.style.animation = 'none';
+      void wrap.offsetWidth;
+      wrap.style.animation = 'shake .4s ease';
+    },
+
+    renderTalentCards: function (reveal) {
+      var wrap = $('talent-grid');
+      if (!wrap) return;
+      var self = this;
+      var keys = ['looks', 'personality', 'charm', 'tech'];
+      wrap.innerHTML = '';
+      keys.forEach(function (k, i) {
+        var t = self.talent ? self.talent[k] : null;
+        var def = TALENTS[k];
+        var d = document.createElement('div');
+        d.className = 'tcard' + (t ? ' r-' + t.rank : ' empty') + (reveal ? ' reveal' : '');
+        if (reveal) d.style.animationDelay = (i * 110) + 'ms';
+        d.innerHTML = '<div class="tc-label">' + def.emoji + ' ' + def.label + '</div>' +
+          '<div class="tc-rank">' + (t ? t.rank : '?') + '</div>' +
+          '<div class="tc-trait">' + (t ? esc(t.trait) : '未開封') + '</div>' +
+          '<div class="tc-fx">' + (t ? esc(TALENT_FX[k][t.rank]) : '—') + '</div>';
+        wrap.appendChild(d);
+      });
+      var rl = $('rating-line');
+      if (this.talent) {
+        rl.textContent = this.talent.label;
+        rl.className = 'rating-line ' + this.talent.cls;
+      } else {
+        rl.textContent = 'まだ引いていない';
+        rl.className = 'rating-line';
+      }
+    },
+
+    /* ---------- title ---------- */
+
+    refreshTitle: function () {
+      var s = Logic.loadSave();
+      var btn = $('btn-continue');
+      if (s && s.status !== 'gameover' && s.status !== 'budokan') {
+        btn.disabled = false;
+        btn.textContent = 'つづきから（' + s.band + ' / ' + s.year + '年目 ' + Logic.weekLabel(s.week) + '）';
+      } else if (s) {
+        btn.disabled = false;
+        btn.textContent = '結果を見る（' + s.band + '）';
+      } else {
+        btn.disabled = true;
+        btn.textContent = 'つづきから（データなし）';
+      }
+      var best = Logic.loadBest();
+      var line = $('best-line');
+      if (best) {
+        line.textContent = '🏆 自己最高: ファン ' + comma(best.fans) + '人 / ' + best.year + '年目 / ' + comma(best.score) + 'pt — ' + best.title;
+      } else {
+        line.textContent = '📼 セーブはこの端末に自動保存されます';
+      }
+      if (!$('input-band').value) $('input-band').value = randomBandName();
+    },
+
+    start: function () {
+      if (!this.talent) { this.toaste('まずは素質ガチャを', true); return; }
+      Sfx.unlock(); Sfx.tap();
+      var band = ($('input-band').value || '').trim() || randomBandName();
+      if (band.length > 14) band = band.slice(0, 14);
+      this.st = Logic.newGame({ band: band, part: this.selectedPart, talent: this.talent });
+      Logic.save(this.st);
+      this._stageKey = '';
+      this.enterGame();
+    },
+
+    continueGame: function () {
+      var s = Logic.loadSave();
+      if (!s) { this.toaste('セーブデータがない', true); return; }
+      Sfx.unlock(); Sfx.tap();
+      this.st = s;
+      this._stageKey = '';
+      this.enterGame();
+    },
+
+    enterGame: function () {
+      this.showScreen('game');
+      this.render();
+      var st = this.st;
+      if (st.status === 'yearEnd') { this.showYearEnd(); return; }
+      if (st.status === 'gameover' || st.status === 'budokan') { this.showEnding(); return; }
+      if (st.pendingEvent) { this.showEvent(); return; }
+    },
+
+    /* ---------- render ---------- */
+
+    render: function () {
+      var st = this.st;
+      if (!st) return;
+      var v = VENUES[st.venue];
+
+      $('hud-year').textContent = st.year + '年目';
+      $('hud-week').textContent = Logic.weekLabel(st.week);
+
+      var moneyEl = $('hud-money');
+      moneyEl.textContent = Logic.yen(st.money);
+      moneyEl.classList.toggle('neg', st.money < 0);
+      $('hud-passive').textContent = '配信 +' + Logic.yen(st.passive) + '/月';
+      $('hud-fans').textContent = comma(st.fans);
+      $('hud-releases').textContent = '音源 ' + st.releases + '曲' + (st.label ? ' / 契約済' : '');
+
+      var stam = $('bar-stamina');
+      stam.style.width = Math.round(st.stamina) + '%';
+      stam.classList.toggle('low', st.stamina < 30);
+      $('num-stamina').textContent = Math.round(st.stamina);
+
+      var sk = $('bar-skill');
+      sk.style.width = Math.round(st.skill) + '%';
+      $('num-skill').textContent = Math.floor(st.skill);
+
+      $('venue-name').innerHTML = v.name + ' <em>TIER ' + v.tier + '</em>';
+
+      var next = VENUES[st.venue + 1];
+      var pct = 0, nextTxt = '';
+      if (!next) {
+        nextTxt = st.label ? '武道館へ。ライブを選ぶと本番。' : '武道館には事務所のバックアップが必要';
+        pct = 100;
+      } else if (next.tier === 5 && !st.label) {
+        nextTxt = '武道館まで あと ' + comma(Math.max(0, next.fans - st.fans)) + '人（事務所が必要）';
+        pct = clamp(st.fans / next.fans * 100, 0, 100);
+      } else {
+        nextTxt = '次の箱「' + next.name + '」まで あと ' + comma(Math.max(0, next.fans - st.fans)) + '人';
+        pct = clamp((st.fans - v.fans) / Math.max(1, next.fans - v.fans) * 100, 0, 100);
+      }
+      $('venue-next').textContent = nextTxt;
+      $('venue-bar').style.width = pct + '%';
+
+      var plays = st.venuePlays[v.tier] || 0;
+      var famEl = $('stage-fam');
+      famEl.textContent = plays === 0 ? '初見' : (plays === 1 ? '2本目' : (plays === 2 ? '3本目' : 'ホーム'));
+      famEl.classList.toggle('hot', plays >= 3);
+
+      var key = st.venue + '|' + Math.round(st.fans / 8) + '|' + Math.round(st.skill / 10);
+      if (key !== this._stageKey) {
+        $('stage-svg').innerHTML = stageSvg(st.venue, st.fans);
+        this._stageKey = key;
+      }
+
+      var total = Logic.fixedTotal(st);
+      var left = 4 - (st.totalWeeks % 4);
+      $('cost-amount').textContent = Logic.yen(total);
+      $('cost-weeks').textContent = 'あと' + left + '週';
+      $('cost-bar').classList.toggle('urgent', st.money < total * 0.6);
+
+      $('dock-hint').textContent = this.hint();
+
+      this.renderActions();
+      this.renderFeed();
+    },
+
+    renderActions: function () {
+      var st = this.st;
+      var wrap = $('action-grid');
+      Array.prototype.forEach.call(wrap.children, function (btn) {
+        var id = btn.getAttribute('data-id');
+        var m = Logic.actionMeta(st, id);
+        btn.querySelector('.am').textContent = (st.pendingEvent ? '—' : m.meta);
+        var lockEl = btn.querySelector('.lock');
+        if (m.lock) {
+          btn.disabled = true;
+          if (!lockEl) {
+            lockEl = document.createElement('span');
+            lockEl.className = 'lock';
+            btn.appendChild(lockEl);
+          }
+          lockEl.textContent = '×' + m.lock;
+        } else {
+          btn.disabled = !!st.pendingEvent;
+          if (lockEl) lockEl.remove();
+        }
+        if (id === 'live') {
+          btn.querySelector('.an').textContent = st.venue === 5 ? '武道館ライブ' : 'ライブ出演';
+        }
+      });
+    },
+
+    hint: function () {
+      var st = this.st;
+      var total = Logic.fixedTotal(st);
+      var left = 4 - (st.totalWeeks % 4);
+      if (st.pendingEvent) return '目の前の出来事を片づけよう';
+      if (st.money < 0) return '💸 口座がマイナス。バイト確定';
+      if (st.money < total * 0.55 && left <= 2) return '💰 固定費まであと' + left + '週。まずバイト';
+      if (st.stamina < 22) return '😵 体力が限界。休んだほうがいい';
+      if (st.venue === 5) return '🏛️ 武道館。ライブを選ぼう';
+      if (st.fans < 80) return '📱 ファン80人で小箱デビュー';
+      if (st.venuePlays[st.venue] < 2) return '😳 この箱はまだ慣れてない。もう1回出よう';
+      if (st.skill < 30 && st.fans > 200) return '🎹 演奏力30を超えると音源の質が変わる';
+      if (st.passive < 100 && st.releases < 2) return '🎵 音源は配信収入とバズの種になる';
+      if (st.fans > 1000 && !st.label) return '📜 レーベルが見るのは、ファンと演奏力';
+      return '🎯 全部は無理。今週は何を捨てる？';
+    },
+
+    renderFeed: function () {
+      var st = this.st;
+      var el = $('feed');
+      var html = '';
+      for (var i = 0; i < st.log.length && i < 12; i++) {
+        var l = st.log[i];
+        html += '<div class="log-item ' + (l.k || '') + '">' +
+          '<span class="li">' + (l.i || '・') + '</span>' +
+          '<span class="lt">' + l.t + '</span></div>';
+      }
+      el.innerHTML = html;
+      el.scrollTop = 0;
+    },
+
+    /* ---------- actions ---------- */
+
+    onAction: function (id) {
+      var self = this;
+      if (this.busy || !this.st || this.st.pendingEvent) return;
+      if (this.st.status !== 'playing') return;
+      var res = Logic.applyAction(this.st, id);
+      if (!res.ok) { Sfx.lose(); this.toaste(res.msg, true); return; }
+      Sfx.unlock();
+      if (id === 'live') Sfx.live();
+      else if (id === 'work') Sfx.coin();
+      else Sfx.tap();
+
+      this.busy = true;
+      Logic.save(this.st);
+      this.render();
+      this.pulses(res.deltas);
+      this.vibrate(id === 'live' ? 25 : 10);
+
+      if (res.special === 'budokan') {
+        this.busy = false;
+        Logic.save(this.st);
+        Logic.saveBest(this.st);
+        Sfx.win();
+        this.showEnding();
+        return;
+      }
+
+      setTimeout(function () {
+        self.busy = false;
+        if (self.st.pendingEvent) { self.showEvent(); }
+        else { self.endWeek(); }
+      }, 380);
+    },
+
+    endWeek: function () {
+      var res = Logic.finishWeek(this.st);
+      Logic.save(this.st);
+      this.render();
+      if (res && res.monthly) {
+        Sfx.month();
+        this.pulses({ money: -(res.payInfo.total - res.payInfo.streams) });
+        this.toaste('🏠 固定費 ' + Logic.yen(res.payInfo.total) + ' を支払った');
+      }
+      if (this.st.status === 'yearEnd') {
+        Logic.saveBest(this.st);
+        this.showYearEnd();
+      } else if (this.st.status === 'gameover') {
+        Logic.saveBest(this.st);
+        Sfx.lose();
+        this.showEnding();
+      }
+    },
+
+    /* ---------- event ---------- */
+
+    showEvent: function () {
+      var st = this.st;
+      if (!st.pendingEvent) return;
+      var def = Logic.findEventDef(st.pendingEvent.id);
+      if (!def) { st.pendingEvent = null; this.endWeek(); return; }
+      var isBreak = st.pendingEvent.kind === 'break';
+      var self = this;
+      Sfx.event();
+      if (isBreak) Sfx.level();
+
+      var html = '<span class="sheet-tag ' + (isBreak ? 'gold' : '') + '">' + (isBreak ? '★ BREAKTHROUGH' : 'EVENT') + '</span>' +
+        '<h2>' + def.emoji + ' ' + esc(def.title) + '</h2>' +
+        '<p>' + esc(def.body) + '</p>';
+      def.choices.forEach(function (c, i) {
+        html += '<button class="choice' + (i === 1 ? ' alt' : '') + '" data-ci="' + i + '">' +
+          '<span class="cn">' + (i + 1) + '</span>' +
+          '<span class="cx"><span class="cl">' + esc(c.label) + '</span>' +
+          '<span class="ch">' + esc(c.hint || '') + '</span></span></button>';
+      });
+      this.openSheet(html, false);
+      var sheet = $('overlay').firstChild;
+      Array.prototype.forEach.call(sheet.querySelectorAll('.choice'), function (b) {
+        b.addEventListener('click', function () {
+          self.chooseEvent(parseInt(b.getAttribute('data-ci'), 10));
+        });
+      });
+    },
+
+    chooseEvent: function (idx) {
+      var r = Logic.resolveEvent(this.st, idx);
+      if (!r.ok) { this.closeOverlay(); this.endWeek(); return; }
+      Logic.save(this.st);
+      this.render();
+      this.pulses(r.deltas);
+      var isBreak = r.def.tag === 'BREAKTHROUGH';
+      if (isBreak) Sfx.win(); else Sfx.gain();
+
+      var over = (this.st.status !== 'playing');
+      var html = '<span class="sheet-tag ' + (isBreak ? 'gold' : 'cyan') + '">' + (isBreak ? '★ RESULT' : 'RESULT') + '</span>' +
+        '<h2>' + r.def.emoji + ' ' + esc(r.choice.label) + '</h2>' +
+        '<p>' + esc(r.text) + '</p>' +
+        this.deltaRow(r.deltas) +
+        '<div class="sheet-actions"><button class="btn-primary" id="btn-next-week">' + (over ? '結果を見る' : '来週へ →') + '</button></div>';
+      this.openSheet(html, false);
+      var self = this;
+      $('btn-next-week').addEventListener('click', function () {
+        self.closeOverlay();
+        if (over) {
+          Logic.saveBest(self.st);
+          self.showEnding();
+        } else {
+          self.endWeek();
+        }
+      });
+    },
+
+    deltaRow: function (d) {
+      if (!d) return '';
+      var bits = [];
+      if (d.money) bits.push('<span style="color:' + (d.money > 0 ? 'var(--lime)' : 'var(--red)') + '">' + (d.money > 0 ? '+' : '') + Logic.yen(d.money) + '</span>');
+      if (d.fans) bits.push('<span style="color:' + (d.fans > 0 ? 'var(--pink)' : 'var(--red)') + '">ファン ' + (d.fans > 0 ? '+' : '') + comma(d.fans) + '人</span>');
+      if (d.skill) bits.push('<span style="color:var(--violet)">演奏 ' + (d.skill > 0 ? '+' : '') + d.skill + '</span>');
+      if (d.stamina) bits.push('<span style="color:' + (d.stamina > 0 ? 'var(--cyan)' : 'var(--gold)') + '">体力 ' + (d.stamina > 0 ? '+' : '') + d.stamina + '</span>');
+      if (!bits.length) return '';
+      return '<div class="sub" style="display:flex;flex-wrap:wrap;gap:10px;margin:-4px 0 12px">' + bits.join('') + '</div>';
+    },
+
+    /* ---------- profile ---------- */
+
+    openProfile: function () {
+      var st = this.st;
+      if (!st) return;
+      var keys = ['looks', 'personality', 'charm', 'tech'];
+      var rows = '';
+      keys.forEach(function (k) {
+        var t = st.talent[k], def = TALENTS[k];
+        rows += '<div class="prow">' +
+          '<span class="pl">' + def.emoji + ' ' + def.label + '</span>' +
+          '<span class="pr r-' + t.rank + '">' + t.rank + '</span>' +
+          '<span class="pt">' + esc(t.trait) + '</span>' +
+          '<span class="pf">' + esc(TALENT_FX[k][t.rank]) + '</span>' +
+          '</div>';
+      });
+      var v = VENUES[st.venue];
+      var plays = st.venuePlays[v.tier] || 0;
+      var famTxt = plays === 0 ? '初見（−25%）' : (plays === 1 ? '2本目（−12%）' : (plays === 2 ? '3本目（±0）' : 'ホーム（+6%）'));
+      var html = '<span class="sheet-tag cyan">PROFILE</span><h2>🎭 ' + esc(st.band) + '</h2>' +
+        '<div class="sub" style="margin-bottom:10px">' + esc(PARTS[st.part].name) + ' / ' + st.year + '年目 ' + Logic.weekLabel(st.week) + ' / ' + esc(st.talent.label) + '</div>' +
+        rows +
+        '<div class="summary-grid" style="margin-top:12px">' +
+        this.sitem('ファン', comma(st.fans) + '<small>人</small>', '') +
+        this.sitem('演奏力', String(Math.floor(st.skill)), '') +
+        this.sitem('現在の箱', v.emoji + ' ' + v.name, '') +
+        this.sitem('この箱', famTxt, plays + '本目') +
+        this.sitem('スキャンダル', String(st.scandals || 0) + '<small>回</small>', st.scandals >= 3 ? '次で解散' : '') +
+        this.sitem('配信', Logic.yen(st.passive) + '<small>/月</small>', st.releases + '曲') +
+        '</div>' +
+        '<div class="sheet-actions"><button class="btn-primary" id="btn-prof-close">閉じる</button></div>';
+      this.openSheet(html, true);
+      var self = this;
+      $('btn-prof-close').addEventListener('click', function () { self.closeOverlay(); });
+    },
+
+    /* ---------- year end ---------- */
+
+    showYearEnd: function () {
+      var st = this.st;
+      var s = Logic.summary(st);
+      var ys = st.yearStats || {};
+      var fansDelta = st.fans - (ys.fansStart === undefined ? st.fans : ys.fansStart);
+      var comment = this.yearComment(st, fansDelta);
+
+      var html = '<span class="sheet-tag gold">YEAR ' + st.year + ' 終了</span>' +
+        '<h2>' + st.year + '年目、おつかれさま</h2>' +
+        '<p>' + esc(comment) + '</p>' +
+        '<div class="summary-grid">' +
+        this.sitem('ファン', comma(st.fans) + '<small>人</small>', '年間 ' + (fansDelta >= 0 ? '+' : '') + comma(fansDelta)) +
+        this.sitem('箱', s.venueEmoji + ' ' + s.venue, '') +
+        this.sitem('音源', st.releases + '<small>曲</small>', '配信 ' + Logic.yen(st.passive) + '/月') +
+        this.sitem('所持金', Logic.yen(st.money), '') +
+        this.sitem('演奏力', String(Math.floor(st.skill)), '') +
+        this.sitem('今年の動員', comma(ys.sold || 0) + '<small>人</small>', (ys.lives || 0) + '本') +
+        '</div>' +
+        '<div class="sub" style="text-align:center;margin:-2px 0 10px">素質: ' + esc(s.talent) + '</div>' +
+        '<div class="title-card"><div class="tc-k">現在の称号</div><div class="tc-t">' + esc(s.title) + '</div>' +
+        '<div class="tc-s">SCORE ' + comma(s.score) + '</div></div>' +
+        '<div class="sheet-actions">' +
+        '<button class="btn-primary" id="btn-next-year">' + (st.year + 1) + '年目も続ける</button>' +
+        '<button class="btn-ghost" id="btn-retire">ここで引退する（結果を見る）</button>' +
+        '</div>';
+      this.openSheet(html, false);
+      var self = this;
+      $('btn-next-year').addEventListener('click', function () {
+        Logic.nextYear(self.st);
+        Logic.save(self.st);
+        self.closeOverlay();
+        self.render();
+        Sfx.level();
+        self.toaste('🎬 ' + self.st.year + '年目スタート');
+      });
+      $('btn-retire').addEventListener('click', function () {
+        Logic.retire(self.st);
+        Logic.save(self.st);
+        Logic.saveBest(self.st);
+        self.closeOverlay();
+        self.showEnding();
+      });
+    },
+
+    yearComment: function (st, fansDelta) {
+      var lines = [];
+      if (st.fans < 80) lines.push('まだ路上。でも、ギャラは0円でも、ステージは本物だ。');
+      else if (st.fans < 400) lines.push('小箱が、少しずつ自分の場所になってきた。');
+      else if (st.fans < 1500) lines.push('動員が3桁に乗った。ここからが本当の勝負。');
+      else if (st.fans < 6000) lines.push('県外から来る人がいる。名前を覚えられている。');
+      else lines.push('Zepp級。武道館までは、あと少し……いや、かなり遠い。');
+      if (fansDelta < 0) lines.push('ファンが減った。SNSは、止まると腐る。');
+      else if (fansDelta > st.fans * 0.6) lines.push('今年は伸びた。たぶん、人生で一番。');
+      if (st.money < 0) lines.push('借金も増えた。音楽は、だいたい無料じゃない。');
+      else if (st.money > 500000) lines.push('貯金がある。バンドマンとしては、かなり珍しい。');
+      if (st.releases === 0) lines.push('音源が0曲。そろそろ、形にしたほうがいい。');
+      if (st.scandals > 0) lines.push('スキャンダル' + st.scandals + '回。女癖は、直らない。');
+      return lines.join('\n');
+    },
+
+    sitem: function (k, v, sub) {
+      return '<div class="sitem"><div class="k">' + esc(k) + '</div><div class="v">' + v + '</div>' +
+        (sub ? '<div class="sub" style="font-size:9.5px;color:var(--dim)">' + esc(sub) + '</div>' : '') + '</div>';
+    },
+
+    /* ---------- ending ---------- */
+
+    showEnding: function () {
+      var st = this.st;
+      var s = Logic.summary(st);
+      var isBudokan = st.status === 'budokan';
+      var isRetire = st.endReason === 'retire';
+      var isBreakup = st.endReason === 'breakup';
+
+      var tag = isBudokan ? '★ 武道館' : (isBreakup ? '解散' : (isRetire ? '引退' : '活動休止'));
+      var headline = isBudokan ? '夢、やった。' : (isBreakup ? '女癖が、バンドを壊した。' : (isRetire ? '音楽を、置いていく。' : '借金が、限界を超えた。'));
+      var body;
+      if (isBudokan) {
+        body = '武道館のステージ。' + comma(s.fans) + '人が来た。\n' +
+          '家賃を払えなくて、シールドを踏んで、ノルマを自腹で切って、それでも続けた結果が、ここにある。\n' +
+          'この称号は、たぶん、あなたのものだ。';
+      } else if (isBreakup) {
+        body = '4度目のスキャンダルで、メンバーが抜けた。\n' +
+          '最後のLINEは「もう無理です」だった。\n' +
+          '音楽は残った。バンドは、残らなかった。';
+      } else if (isRetire) {
+        body = '音を止めた。\n' +
+          '最後に弾いた曲も、最初に弾いた曲も、たぶん同じくらい下手だった。\n' +
+          'それでも、' + comma(s.lives) + '本のステージに立った。その事実は消えない。';
+      } else {
+        body = '口座は、限界を超えた。機材を売った。\n' +
+          '最後のライブは、' + s.venue + '。来たのは、' + comma(s.bestSold) + '人。\n' +
+          '悪くない夜だった。';
+      }
+
+      var html = '<span class="sheet-tag ' + (isBudokan ? 'gold' : '') + '">' + esc(tag) + '</span>' +
+        '<h2>' + esc(headline) + '</h2>' +
+        '<p>' + esc(body) + '</p>' +
+        '<div class="title-card"><div class="tc-k">FINAL TITLE</div>' +
+        '<div class="tc-t">' + esc(s.title) + '</div>' +
+        '<div class="tc-s">' + esc(s.band) + ' / ' + esc(s.part) + ' / ' + st.year + '年目</div>' +
+        '<div class="tc-s">素質: ' + esc(s.talent) + '</div></div>' +
+        '<div class="summary-grid">' +
+        this.sitem('ファン', comma(s.fans) + '<small>人</small>', '') +
+        this.sitem('最終の箱', s.venueEmoji + ' ' + s.venue, '') +
+        this.sitem('音源', s.releases + '<small>曲</small>', '配信 ' + Logic.yen(s.passive) + '/月') +
+        this.sitem('総動員', comma(s.sold) + '<small>人</small>', s.lives + '本') +
+        this.sitem('所持金', Logic.yen(s.money), '') +
+        this.sitem('SCORE', comma(s.score), '') +
+        '</div>' +
+        '<div class="sheet-actions">' +
+        '<button class="btn-primary" id="btn-again">もう一度はじめる</button>' +
+        '<button class="btn-ghost" id="btn-to-title">タイトルへ</button>' +
+        '</div>';
+      this.openSheet(html, false);
+      var self = this;
+      if (isBudokan) { Sfx.win(); this.confetti(); }
+      $('btn-again').addEventListener('click', function () {
+        Logic.clearSave();
+        self.closeOverlay();
+        self.resetGacha();
+        self.refreshTitle();
+        self.showScreen('title');
+      });
+      $('btn-to-title').addEventListener('click', function () {
+        self.closeOverlay();
+        self.refreshTitle();
+        self.showScreen('title');
+      });
+    },
+
+    /* ---------- menu ---------- */
+
+    openMenu: function () {
+      var st = this.st;
+      if (!st) return;
+      var self = this;
+      var html = '<span class="sheet-tag cyan">MENU</span><h2>メニュー</h2>' +
+        '<div class="summary-grid">' +
+        this.sitem('バンド', esc(st.band), PARTS[st.part].name) +
+        this.sitem('活動期間', st.year + '年目 ' + Logic.weekLabel(st.week), st.totalWeeks + '週') +
+        '</div>' +
+        '<div class="sheet-actions">' +
+        '<button class="btn-ghost" id="btn-m-prof">🎭 素質とプロフィール</button>' +
+        '<button class="btn-ghost" id="btn-m-sound">' + (Sfx.muted ? '🔇 サウンド OFF' : '🔊 サウンド ON') + '</button>' +
+        '<button class="btn-ghost" id="btn-m-how">❓ あそびかた</button>' +
+        '<button class="btn-ghost" id="btn-m-month">🏠 今月の支払い内訳</button>' +
+        '<button class="btn-ghost" id="btn-m-title">💾 保存してタイトルへ</button>' +
+        '<button class="btn-ghost" id="btn-m-reset" style="color:var(--red)">🗑 はじめから（セーブ削除）</button>' +
+        '<button class="btn-primary" id="btn-m-close">閉じる</button>' +
+        '</div>';
+      this.openSheet(html, true);
+      $('btn-m-close').addEventListener('click', function () { self.closeOverlay(); });
+      $('btn-m-prof').addEventListener('click', function () { self.closeOverlay(); self.openProfile(); });
+      $('btn-m-sound').addEventListener('click', function () {
+        Sfx.muted = !Sfx.muted; self.saveSettings(); self.applySoundBtn(); self.closeOverlay(); self.openMenu();
+      });
+      $('btn-m-how').addEventListener('click', function () { self.closeOverlay(); self.openHowTo(); });
+      $('btn-m-month').addEventListener('click', function () { self.closeOverlay(); self.openMonthly(); });
+      $('btn-m-title').addEventListener('click', function () {
+        Logic.save(self.st); self.closeOverlay(); self.refreshTitle(); self.showScreen('title'); Sfx.tap();
+      });
+      $('btn-m-reset').addEventListener('click', function () {
+        self.closeOverlay();
+        self.openConfirm('セーブを削除して最初から？', 'この端末のセーブデータが消えます。', function () {
+          Logic.clearSave(); self.st = null; self.resetGacha(); self.refreshTitle(); self.showScreen('title'); self.toaste('セーブを削除した');
+        });
+      });
+    },
+
+    openHowTo: function () {
+      var html = '<span class="sheet-tag cyan">HOW TO PLAY</span><h2>あそびかた</h2>' +
+        '<p>1週間に1つだけ行動を選ぶ。家賃は待ってくれない。\n\n' +
+        '💼 バイト：生活費。でも演奏力は上がらない。\n' +
+        '🎹 練習：演奏力。スタジオ代がかかる。\n' +
+        '📱 SNS：ファン。だいたい伸びない。たまにバズる。\n' +
+        '🎵 配信：音源と配信収入。演奏力が低いと響かない。\n' +
+        '🎤 ライブ：ノルマは自腹。売れ残ったら赤字。\n' +
+        '🛌 休息：体力。倒れると救急車代が飛ぶ。\n\n' +
+        '4週ごとに家賃・機材ローン・サブスクが引かれる。\n' +
+        'ファンが増えると箱が上がる：路上 → 小箱 → サーキット → クアトロ → Zepp → 武道館。\n' +
+        '新しい箱は、最初の1〜2本が「慣れてない」状態。動員が落ちる。3本目から本領発揮。\n' +
+        'でも武道館は、レーベル契約がないと立てない。\n\n' +
+        '素質（顔・性格・女癖・技術）は一生モノ。\n' +
+        '女癖が悪いとスキャンダルが起きる。4回で解散。\n\n' +
+        '1年ごとに区切れがあるけど、終わりはない。借金が限界を超えるか、武道館に立つまで。</p>' +
+        '<div class="sheet-actions"><button class="btn-primary" id="btn-how-close">わかった</button></div>';
+      this.openSheet(html, true);
+      var self = this;
+      $('btn-how-close').addEventListener('click', function () { self.closeOverlay(); });
+    },
+
+    openMonthly: function () {
+      var st = this.st;
+      var items = Logic.fixedItems(st);
+      var total = 0, i;
+      for (i = 0; i < items.length; i++) total += items[i].amount;
+      var left = 4 - (st.totalWeeks % 4);
+      var html = '<span class="sheet-tag cyan">MONTHLY</span><h2>毎月の固定費</h2>' +
+        '<p>4週ごとに、問答無用で引かれる。残り <b>' + left + '週</b>。</p><div>';
+      for (i = 0; i < items.length; i++) {
+        html += '<div style="display:flex;justify-content:space-between;padding:9px 2px;border-bottom:1px dashed var(--line);font-size:13px">' +
+          '<span style="color:#c9c9e2">' + esc(items[i].label) + '</span>' +
+          '<span style="font-family:var(--mono);font-weight:700">' + Logic.yen(items[i].amount) + '</span></div>';
+      }
+      html += '<div style="display:flex;justify-content:space-between;padding:11px 2px;font-size:15px;font-weight:900">' +
+        '<span>合計</span><span style="font-family:var(--mono);color:var(--gold)">' + Logic.yen(total) + '</span></div>';
+      if (st.passive > 0) {
+        html += '<div style="display:flex;justify-content:space-between;padding:6px 2px;font-size:12px;color:var(--dim)">' +
+          '<span>配信収入（相殺）</span><span style="font-family:var(--mono)">+' + Logic.yen(st.passive) + '</span></div>';
+      }
+      html += '</div><div class="sheet-actions"><button class="btn-primary" id="btn-month-close">閉じる</button></div>';
+      this.openSheet(html, true);
+      var self = this;
+      $('btn-month-close').addEventListener('click', function () { self.closeOverlay(); });
+    },
+
+    openConfirm: function (title, body, onYes) {
+      var html = '<span class="sheet-tag">CONFIRM</span><h2>' + esc(title) + '</h2><p>' + esc(body) + '</p>' +
+        '<div class="sheet-actions"><button class="btn-primary" id="btn-cf-yes" style="background:linear-gradient(135deg,#ff5c5c,#ff8a3d)">削除する</button>' +
+        '<button class="btn-ghost" id="btn-cf-no">やめる</button></div>';
+      this.openSheet(html, true);
+      var self = this;
+      $('btn-cf-yes').addEventListener('click', function () { self.closeOverlay(); onYes(); });
+      $('btn-cf-no').addEventListener('click', function () { self.closeOverlay(); });
+    },
+
+    /* ---------- sheets / fx ---------- */
+
+    openSheet: function (html, closable) {
+      var ov = $('overlay');
+      ov.innerHTML = '<div class="sheet">' + html + '</div>';
+      ov.classList.remove('hidden');
+      this.overlayOpen = true;
+      this.overlayClosable = !!closable;
+      ov.querySelector('.sheet').scrollTop = 0;
+    },
+    closeOverlay: function () {
+      var ov = $('overlay');
+      ov.classList.add('hidden');
+      ov.innerHTML = '';
+      this.overlayOpen = false;
+    },
+
+    toaste: function (msg, warn) {
+      var t = $('toast');
+      t.textContent = msg;
+      t.classList.toggle('warn', !!warn);
+      t.classList.remove('hidden');
+      t.style.animation = 'none';
+      void t.offsetWidth;
+      t.style.animation = '';
+      clearTimeout(this._toastT);
+      this._toastT = setTimeout(function () { t.classList.add('hidden'); }, 1900);
+    },
+
+    pulses: function (d) {
+      if (!d) return;
+      var self = this;
+      var x = 26;
+      var items = [];
+      if (d.money) items.push([(d.money > 0 ? '+' : '') + Logic.yen(d.money), d.money > 0 ? 'g' : 'r', x, 132]);
+      if (d.fans) items.push(['ファン ' + (d.fans > 0 ? '+' : '') + comma(d.fans), d.fans > 0 ? 'p' : 'r', x + 130, 132]);
+      if (d.skill) items.push(['演奏 ' + (d.skill > 0 ? '+' : '') + d.skill, 'c', x + 20, 168]);
+      if (d.stamina) items.push(['体力 ' + (d.stamina > 0 ? '+' : '') + d.stamina, d.stamina > 0 ? 'c' : 'y', x + 150, 168]);
+      items.forEach(function (it, i) {
+        setTimeout(function () { self.floaty(it[0], it[1], it[2], it[3]); }, i * 90);
+      });
+    },
+
+    floaty: function (text, cls, x, y) {
+      var el = document.createElement('div');
+      el.className = 'floaty ' + (cls || 'g');
+      el.textContent = text;
+      el.style.left = x + 'px';
+      el.style.top = y + 'px';
+      $('fx').appendChild(el);
+      setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 1300);
+    },
+
+    confetti: function () {
+      var chars = ['🎉', '✨', '🎊', '★', '🖤', '💫'];
+      for (var i = 0; i < 26; i++) {
+        var el = document.createElement('div');
+        el.className = 'confetti';
+        el.textContent = chars[Math.floor(Math.random() * chars.length)];
+        el.style.left = Math.random() * 100 + '%';
+        el.style.animationDelay = (Math.random() * 0.9) + 's';
+        el.style.fontSize = (12 + Math.random() * 14) + 'px';
+        $('fx').appendChild(el);
+        (function (e) { setTimeout(function () { if (e.parentNode) e.parentNode.removeChild(e); }, 3600); })(el);
+      }
+    },
+
+    vibrate: function (ms) {
+      try { if (navigator && navigator.vibrate) navigator.vibrate(ms); } catch (e) { }
+    }
+  };
+
+  function randomBandName() {
+    return BAND_NAMES[Math.floor(Math.random() * BAND_NAMES.length)];
+  }
+
+  /* ================= boot ================= */
+
+  function boot() {
+    if (typeof document === 'undefined' || !document.getElementById) return;
+    if (!document.getElementById('app')) return;
+    UI.init();
+  }
+
+  if (typeof document !== 'undefined' && document.addEventListener) {
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+    else boot();
+  }
+
+  /* テスト・デバッグ用 */
+  if (typeof window !== 'undefined') {
+    window.BandmanSim = {
+      Logic: Logic, Sfx: Sfx, UI: UI, stageSvg: stageSvg,
+      PARTS: PARTS, VENUES: VENUES, ACTIONS: ACTIONS, EVENTS: EVENTS, BREAKS: BREAKS, BAL: BAL,
+      TALENTS: TALENTS, TALENT_FX: TALENT_FX, TRAITS: TRAITS
+    };
+  }
+})();
+</script>
+</body>
+</html>
