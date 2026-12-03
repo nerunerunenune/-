@@ -516,6 +516,36 @@ h1.title-logo span{
   .tcard{min-height:54px}
   .tcard .tc-fx{font-size:7.5px}
 }
+
+/* ============================================================
+   v2: 女癖ゲージ / 素質タグ / 日常の会話
+   ============================================================ */
+.charm-strip{
+  display:flex;align-items:center;gap:6px;background:#0e0e17;border:1px solid var(--line);
+  border-radius:11px;padding:5px 9px;
+}
+.charm-strip .cs-k{font-size:9.5px;color:var(--dim);flex:0 0 auto;letter-spacing:.06em}
+.cs-rank{
+  flex:0 0 16px;text-align:center;font-family:var(--mono);font-weight:900;font-size:12px;line-height:1;
+}
+.cs-rank.r-S{color:var(--gold)}
+.cs-rank.r-A{color:var(--pink)}
+.cs-rank.r-B{color:var(--cyan)}
+.cs-rank.r-C{color:#b9b9d6}
+.cs-rank.r-D{color:var(--red)}
+.bar.heat{flex:1;height:7px;border-radius:99px;background:#22222f;overflow:hidden;min-width:20px}
+.bar.heat i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,var(--violet),var(--pink));transition:width .35s cubic-bezier(.2,.9,.2,1),background .3s}
+.bar.heat i.hot{background:linear-gradient(90deg,var(--pink),var(--red));animation:pulse 1.1s ease-in-out infinite}
+.charm-strip .cs-n{font-size:10px;font-family:var(--mono);color:#dcdcf0;min-width:20px;text-align:right}
+
+.talent-tag{
+  display:inline-flex;align-items:center;gap:5px;font-size:10px;font-weight:800;
+  color:#ffd8ea;background:rgba(255,46,136,.14);border:1px solid rgba(255,46,136,.5);
+  border-radius:8px;padding:3px 8px;margin:0 0 8px;letter-spacing:.02em;
+}
+.log-item.banter{color:#a9a9c8;font-style:italic}
+.log-item.banter .li{opacity:.85}
+.sheet-tag.pink{color:var(--pink);border-color:rgba(255,46,136,.6);background:rgba(255,46,136,.08)}
 </style>
 </head>
 <body>
@@ -528,7 +558,7 @@ h1.title-logo span{
       <div class="title-kicker">INDIE BAND SURVIVAL</div>
       <h1 class="title-logo">BANDMAN<span>SIMULATOR</span></h1>
       <div class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
-      <p class="title-jp">バンドマン・シミュレーター<small>〜家賃とノルマの狭間で〜</small></p>
+      <p class="title-jp">バンドマン・シミュレーター<small>〜1ヶ月1ターン、5年で決着〜</small></p>
 
       <div class="title-form">
         <label class="field-label" for="input-band">バンド名</label>
@@ -565,7 +595,7 @@ h1.title-logo span{
 
     <header class="topbar">
       <button id="btn-sound" class="icon-btn" aria-label="サウンドのオン・オフ">🔊</button>
-      <div class="week-pill"><b id="hud-year">1年目</b><span id="hud-week">4月1週</span></div>
+      <div class="week-pill"><b id="hud-year">1年目</b><span id="hud-month">4月</span></div>
       <div class="top-right">
         <button id="btn-profile" class="icon-btn" aria-label="素質とプロフィール">🎭</button>
         <button id="btn-menu" class="icon-btn" aria-label="メニュー">☰</button>
@@ -597,6 +627,12 @@ h1.title-logo span{
           <span class="n" id="num-skill">0</span>
         </div>
       </div>
+      <div class="charm-strip" id="charm-strip">
+        <span class="cs-k">💋 女癖</span>
+        <span class="cs-rank r-B" id="charm-rank">B</span>
+        <div class="bar heat"><i id="bar-heat"></i></div>
+        <span class="cs-n" id="num-heat">0</span>
+      </div>
     </div>
 
     <div class="stage-banner" id="stage-banner">
@@ -611,8 +647,8 @@ h1.title-logo span{
     </div>
 
     <button class="cost-bar" id="cost-bar" aria-label="今月の支払い内訳">
-      <span class="left">🏠 次の固定費 <b id="cost-amount">¥0</b></span>
-      <span class="right" id="cost-weeks">あと4週</span>
+      <span class="left">🏠 今月の固定費 <b id="cost-amount">¥0</b></span>
+      <span class="right" id="cost-weeks">月末に引かれる</span>
     </button>
 
     <div class="mid">
@@ -621,7 +657,7 @@ h1.title-logo span{
 
     <div class="action-dock">
       <div class="dock-head">
-        <span class="dock-title">今週どうする</span>
+        <span class="dock-title">今月どうする</span>
         <span class="dock-hint" id="dock-hint"></span>
       </div>
       <div class="action-grid" id="action-grid"></div>
@@ -636,46 +672,49 @@ h1.title-logo span{
 
 <script>
 /* ============================================================
-   BANDMAN SIMULATOR
-   single-file game logic + UI
-   - 育成 × 金欠やりくり × リアルな成功率
+   BANDMAN SIMULATOR v2
+   1ヶ月 = 1ターン / 5年 = 60ヶ月で勝負
    - 素質ガチャ（顔・性格・女癖・技術）
-   - 箱の格と「慣れ」
+   - 女癖が毎月のように事件を起こす
+   - 武道館は、まだ遠い
    ============================================================ */
 (function () {
   'use strict';
 
-  var SAVE_KEY = 'bandman_save_v1';
+  var SAVE_KEY = 'bandman_save_v2';
   var SET_KEY = 'bandman_settings_v1';
-  var BEST_KEY = 'bandman_best_v1';
-  var SAVE_VERSION = 1;
+  var BEST_KEY = 'bandman_best_v2';
+  var SAVE_VERSION = 2;
+
+  var TOTAL_YEARS = 5;
+  var MAX_TURNS = TOTAL_YEARS * 12;   /* 60ヶ月 */
+
+  var MONTHS = ['4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月', '1月', '2月', '3月'];
 
   /* ================= マスターデータ ================= */
 
   var PARTS = {
     vocal: {
       id: 'vocal', name: 'ボーカル', emoji: '🎤',
-      skill: 11, stamina: 92, fansMul: 1.12, studio: 0.25,
+      skill: 11, stamina: 92, fansMul: 1.12, studio: 0.9,
       desc: '声で人を連れてくる。ファンが伸びやすい（+12%）'
     },
     guitar: {
       id: 'guitar', name: 'ギター', emoji: '🎸',
-      skill: 15, stamina: 89, fansMul: 1.00, studio: 0.45,
-      desc: '練習の伸びがいい。演奏力+2、スタジオ効率やや上'
+      skill: 15, stamina: 89, fansMul: 1.00, studio: 1.3,
+      desc: '練習の伸びがいい。演奏力+4、スタジオ効率やや上'
     },
     bass: {
       id: 'bass', name: 'ベース', emoji: '🪕',
-      skill: 13, stamina: 90, fansMul: 1.02, studio: 0.2,
-      desc: '金銭感覚がしっかり。初期資金+¥10,000'
+      skill: 13, stamina: 90, fansMul: 1.02, studio: 0.8,
+      desc: '金銭感覚がしっかり。初期資金+¥15,000'
     },
     keyboard: {
       id: 'keyboard', name: 'キーボード', emoji: '🎹',
-      skill: 18, stamina: 86, fansMul: 0.96, studio: 0.7,
+      skill: 18, stamina: 86, fansMul: 0.96, studio: 1.55,
       desc: 'クラシック15年の経験。演奏力+5、練習効率が高い'
     }
   };
-
-  var MONTHS = ['4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月', '1月', '2月', '3月'];
 
   var VENUES = [
     { tier: 0, name: '路上ライブ', emoji: '🛣️', fans: 0, quota: 0, capacity: 0, ticket: 0, note: '投げ銭だけ。ノルマなし' },
@@ -687,21 +726,23 @@ h1.title-logo span{
   ];
 
   var BAL = {
-    startMoney: 80000,
-    weekRegen: 9,
-    debtLimit: -150000,
-    budokanFans: 25000,
+    startMoney: 110000,
+    debtLimit: -300000,
     rent: 42000,
     loan: 8000,
     subs: 4200,
     activityBase: 3000,
-    activityPerTier: 5000,
-    workMin: 38000,
-    workMax: 48000,
-    studioFee: 3000,
-    songFee: 2000,
-    restCost: 1200,
-    eventChance: 0.38
+    activityPerTier: 4000,
+    workMin: 150000,
+    workMax: 190000,
+    studioFee: 10000,
+    songFee: 8000,
+    restCost: 3500,
+    regenBase: 12,
+    collapseCost: 15000,
+    budokanFans: 25000,
+    eventChance: 0.52,
+    banterChance: 0.72
   };
 
   var BAND_NAMES = [
@@ -712,8 +753,8 @@ h1.title-logo span{
     '冷蔵庫のラブソング', '終電前のブルース', 'サビだけの人生'
   ];
 
-  var SONG_A = ['深夜', '白線', '冷蔵庫', '残響', '窓', 'エレベーター', '夏の底', '月面', '水槽', '最終'];
-  var SONG_B = ['の匂い', 'まで', 'と君', 'ブルース', 'の外側', 'に沈む', 'まであと3分', 'のワルツ', 'が鳴る', 'について'];
+  var SONG_A = ['深夜', '白線', '冷蔵庫', '残響', '窓', 'エレベーター', '夏の底', '月面', '水槽', '最終', '低保証', '家賃'];
+  var SONG_B = ['の匂い', 'まで', 'と君', 'ブルース', 'の外側', 'に沈む', 'まであと3分', 'のワルツ', 'が鳴る', 'について', 'の作り方', 'と缶ビール'];
 
   /* ================= 素質ガチャ ================= */
 
@@ -741,8 +782,8 @@ h1.title-logo span{
       C: '体力回復−0.5', D: '体力回復−1'
     },
     charm: {
-      S: 'スキャンダル 0%', A: 'ほぼ無風 / ファン±0', B: 'チャラ / ファン+2%',
-      C: 'クズ / ファン+4% / 火種', D: '文春砲 / ファン+6% / 大火事'
+      S: 'スキャンダル0% / 聖人イベント', A: 'ほぼ無風 / 一途イベント', B: 'チャラ / ファン+2% / 火種',
+      C: 'クズ / ファン+4% / 燃えやすい', D: '文春砲 / ファン+6% / 大火事'
     },
     tech: {
       S: '初期演奏+14 / 練習×1.2', A: '初期演奏+9 / 練習×1.1', B: '初期演奏+4',
@@ -761,8 +802,6 @@ h1.title-logo span{
   var TECH_Q = { S: 0.12, A: 0.07, B: 0.03, C: 0, D: -0.06 };
   var TECH_LIVE = { S: 1.06, A: 1.03, B: 1.0, C: 0.98, D: 0.94 };
   var CHARM_FANS = { S: 1.0, A: 1.0, B: 1.02, C: 1.04, D: 1.06 };
-  var SCANDAL_BASE = { S: 0, A: 0.0003, B: 0.0022, C: 0.0060, D: 0.0130 };
-  var SCANDAL_SEV = { S: 0.3, A: 0.6, B: 0.9, C: 1.3, D: 1.9 };
 
   function makeRng(seed) {
     var s = (seed >>> 0) || 1234567;
@@ -832,9 +871,9 @@ h1.title-logo span{
     return (neg ? '-' : '') + out;
   }
   function yen(n) { return (n < 0 ? '-¥' : '¥') + comma(Math.abs(n)); }
-  function weekLabel(w) {
-    var m = Math.floor((w - 1) / 4);
-    return MONTHS[clamp(m, 0, 11)] + (((w - 1) % 4) + 1) + '週';
+
+  function monthLabel(st) {
+    return st.year + '年目 ' + MONTHS[clamp(st.month - 1, 0, 11)];
   }
   function esc(s) {
     return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -862,14 +901,20 @@ h1.title-logo span{
     return st.fans - before;
   }
 
+  function addHeat(st, n) {
+    var before = st.heat;
+    st.heat = clamp(st.heat + n, 0, 100);
+    return st.heat - before;
+  }
+
   function recomputePassive(st) {
     var q = st.releases > 0 ? st.qualitySum / st.releases : 0;
-    var base = st.releases * (8 + st.fans * 0.42) * q * 0.40 * st.passiveMult;
+    var base = st.releases * (6 + st.fans * 0.30) * q * 0.5 * st.passiveMult;
     st.passive = Math.round(base);
   }
 
   function snap(st) {
-    return { money: st.money, stamina: st.stamina, skill: st.skill, fans: st.fans, buzz: st.buzz };
+    return { money: st.money, stamina: st.stamina, skill: st.skill, fans: st.fans, buzz: st.buzz, heat: st.heat, scandals: st.scandals };
   }
   function diff(b, a) {
     return {
@@ -877,7 +922,9 @@ h1.title-logo span{
       stamina: Math.round(a.stamina - b.stamina),
       skill: Math.round((a.skill - b.skill) * 10) / 10,
       fans: Math.round(a.fans - b.fans),
-      buzz: Math.round(a.buzz - b.buzz)
+      buzz: Math.round(a.buzz - b.buzz),
+      heat: Math.round(a.heat - b.heat),
+      scandals: a.scandals - b.scandals
     };
   }
 
@@ -908,9 +955,9 @@ h1.title-logo span{
       part: partId,
       talent: talent,
       year: 1,
-      week: 1,
-      totalWeeks: 0,
-      money: BAL.startMoney + (partId === 'bass' ? 10000 : 0),
+      month: 1,
+      turn: 0,
+      money: BAL.startMoney + (partId === 'bass' ? 15000 : 0),
       stamina: p.stamina,
       skill: clamp(p.skill + (TECH_SKILL[talent.tech.rank] || 0), 5, 100),
       fans: 12,
@@ -922,8 +969,11 @@ h1.title-logo span{
       venue: 0,
       venuePlays: [0, 0, 0, 0, 0, 0],
       label: false,
+      heat: 0,
       scandals: 0,
       pendingEvent: null,
+      lastEventId: null,
+      lastAction: null,
       justPlayedTier: null,
       justPlayedPlays: 0,
       log: [],
@@ -931,6 +981,7 @@ h1.title-logo span{
       endReason: '',
       lastMonth: null,
       seen: {},
+      meta: { turns: 0, events: 0, charm: 0, banter: 0, charmChoices: 0, scandals: 0, tags: 0 },
       lifetime: { earned: 0, spent: 0, streams: 0, liveSold: 0, lives: 0, songs: 0, works: 0, studios: 0, posts: 0, rests: 0 },
       yearStats: null
     };
@@ -938,7 +989,7 @@ h1.title-logo span{
 
     log(st, '🎸 <b>' + esc(st.band) + '</b>、活動開始。所持金は <b>' + yen(st.money) + '</b>。', 'sys');
     log(st, '🧬 素質: ' + talentLine(st) + '（' + esc(talent.label) + '）', 'info');
-    log(st, '🏠 4週間後、家賃と機材ローンで <b>' + yen(fixedTotal(st)) + '</b> が飛んでいく。', 'info');
+    log(st, '🏠 毎月末に家賃と機材ローンで <b>' + yen(fixedTotal(st)) + '</b> が飛んでいく。', 'info');
     log(st, '🎯 目標は武道館。ただし武道館は、たぶん家賃より遠い。', 'info');
     return st;
   }
@@ -968,18 +1019,24 @@ h1.title-logo span{
     { id: 'rest', emoji: '🛌', name: '休息・オフ', ac: 'rest' }
   ];
 
+  function skillGainMeta(st) {
+    var base = (2.6 + PARTS[st.part].studio * 1.15) * (TECH_STUDIO[st.talent.tech.rank] || 1);
+    var room = Math.max(0, 1 - st.skill / 108);
+    return Math.round(base * Math.pow(room, 1.05) * 10) / 10;
+  }
+
   function actionMeta(st, id) {
     var v = VENUES[st.venue];
     switch (id) {
-      case 'work': return { meta: '+¥' + comma(BAL.workMin) + '〜 / 体力-24', lock: st.stamina < 12 ? '体力' : '' };
-      case 'studio': return { meta: yen(BAL.studioFee) + ' / 演奏+' + ((2.0 + PARTS[st.part].studio * 0.5) * (TECH_STUDIO[st.talent.tech.rank] || 1)).toFixed(1), lock: (st.stamina < 15 ? '体力' : (st.money < BAL.studioFee ? '現金' : '')) };
-      case 'sns': return { meta: 'ファン+ / 体力-8', lock: st.stamina < 6 ? '体力' : '' };
+      case 'work': return { meta: '+¥' + comma(BAL.workMin) + '〜 / 体力-28', lock: st.stamina < 14 ? '体力' : '' };
+      case 'studio': return { meta: yen(BAL.studioFee) + ' / 演奏+' + skillGainMeta(st).toFixed(1), lock: (st.stamina < 14 ? '体力' : (st.money < BAL.studioFee ? '現金' : '')) };
+      case 'sns': return { meta: 'ファン+ / 体力-10', lock: st.stamina < 8 ? '体力' : '' };
       case 'song': return { meta: yen(BAL.songFee) + ' / 音源+1', lock: (st.skill < 18 ? '演奏18' : (st.stamina < 16 ? '体力' : (st.money < BAL.songFee ? '現金' : ''))) };
       case 'live':
         if (st.venue === 5) return { meta: '武道館 / 事務所負担', lock: '' };
-        if (st.venue === 0) return { meta: '投げ銭 / 体力-12', lock: st.stamina < 20 ? '体力' : '' };
-        return { meta: 'ノルマ' + yen(v.quota * 1000) + ' / 体力-' + (23 + v.tier), lock: (st.stamina < 30 ? '体力' : (st.money < v.quota * 1000 ? '現金' : '')) };
-      case 'rest': return { meta: '体力+34 / ' + yen(BAL.restCost), lock: '' };
+        if (st.venue === 0) return { meta: '投げ銭 / 体力-12', lock: st.stamina < 16 ? '体力' : '' };
+        return { meta: 'ノルマ' + yen(v.quota * 1000) + ' / 体力-' + (22 + v.tier * 2), lock: (st.stamina < 26 ? '体力' : (st.money < v.quota * 1000 ? '現金' : '')) };
+      case 'rest': return { meta: '体力+55 / ' + yen(BAL.restCost), lock: '' };
       default: return { meta: '', lock: '' };
     }
   }
@@ -996,6 +1053,8 @@ h1.title-logo span{
 
     var before = snap(st);
     var result = { ok: true, deltas: null, special: null };
+    st.lastAction = id;
+    if (st.meta) { st.meta.actions = st.meta.actions || {}; st.meta.actions[id] = (st.meta.actions[id] || 0) + 1; }
 
     switch (id) {
       case 'work': doWork(st); break;
@@ -1014,7 +1073,7 @@ h1.title-logo span{
 
     checkVenue(st);
     recomputePassive(st);
-    rollWeekEvent(st);
+    rollMonthEvent(st);
 
     result.deltas = diff(before, snap(st));
     return result;
@@ -1022,7 +1081,7 @@ h1.title-logo span{
 
   function doWork(st) {
     var pay = rint(st, BAL.workMin, BAL.workMax);
-    var cost = 19 + rint(st, 0, 5);
+    var cost = 25 + rint(st, 0, 7);
     addMoney(st, pay);
     st.stamina = clamp(st.stamina - cost, 0, 100);
     st.lifetime.works++;
@@ -1031,76 +1090,78 @@ h1.title-logo span{
       'まかないが出た。今日の晩飯はこれでいい。',
       '取引先に「バンドやってるんですか」と聞かれた。「はい」とだけ答えた。',
       'レジ締めで3円合わない。誰だ。',
-      'シフトを代わってもらった。来週の平日が空いた。',
-      '休憩中、頭の中ではずっと次の曲を鳴らしていた。'
+      'シフトを代わってもらった。来月の平日が空いた。',
+      '休憩中、頭の中ではずっと次の曲を鳴らしていた。',
+      '店長が「来月から時給上がるかも」と言った。3年目にして初めて。'
     ]), 'info', '💼');
     log(st, '💼 バイト — <b>+' + yen(pay) + '</b> / 体力 -' + cost, 'good', '');
-    if (chance(st, 0.13)) {
-      var extra = rint(st, 2000, 5000);
+    if (chance(st, 0.16)) {
+      var extra = rint(st, 14000, 32000);
       addMoney(st, extra);
-      st.stamina = clamp(st.stamina - 4, 0, 100);
+      st.stamina = clamp(st.stamina - 5, 0, 100);
       log(st, '⏰ 残業発生。' + yen(extra) + ' 追加。体力も追加で削られた。', 'good', '');
+    }
+    if (chance(st, 0.08)) {
+      st.buzz = clamp(st.buzz - 4, 0, 100);
+      log(st, '😩 バイトに魂を吸われた。今月、曲を書く余力がなかった。', 'bad', '');
     }
   }
 
   function doStudio(st) {
     var fee = BAL.studioFee;
     addMoney(st, -fee);
-    var base = (2.0 + PARTS[st.part].studio * 0.5) * (TECH_STUDIO[st.talent.tech.rank] || 1);
+    var base = (2.6 + PARTS[st.part].studio * 1.15) * (TECH_STUDIO[st.talent.tech.rank] || 1);
     var room = Math.max(0, 1 - st.skill / 108);
-    var gain = base * Math.pow(room, 1.25) * (0.85 + rnd(st) * 0.4);
+    var gain = base * Math.pow(room, 1.05) * (0.85 + rnd(st) * 0.5);
     gain = Math.max(0.3, Math.round(gain * 10) / 10);
     st.skill = clamp(st.skill + gain, 0, 100);
-    st.stamina = clamp(st.stamina - 13, 0, 100);
-    st.buzz = clamp(st.buzz + 1, 0, 100);
+    st.stamina = clamp(st.stamina - 20, 0, 100);
+    st.buzz = clamp(st.buzz + 2, 0, 100);
     st.lifetime.studios++;
     log(st, pick(st, [
       'スタジオ2時間。メトロノームに殺意を覚えた。',
       '隣の部屋のバンドがうまくて、30分だけ落ち込んだ。',
       '録音して聴き返したら、思ってたより悪くなかった。',
       '苦手なフレーズが、今日は3回に1回だけ鳴った。',
-      'リハスタの自販機で当たった。今日はついてる。'
+      'リハスタの自販機で当たった。今日はついてる。',
+      '長時間パックで4時間。出るときには、外が暗かった。'
     ]), 'info', '🎹');
     log(st, '🎹 スタジオ練習 — 演奏力 <b>+' + gain.toFixed(1) + '</b> / ' + yen(-fee), 'good', '');
-    if (chance(st, 0.09)) {
-      st.skill = clamp(st.skill + 1.2, 0, 100);
-      st.buzz = clamp(st.buzz + 3, 0, 100);
-      log(st, '✨ 何かが噛み合った。指が勝手に動く感覚。演奏力 +1.2', 'big', '');
+    if (chance(st, 0.1)) {
+      st.skill = clamp(st.skill + 1.5, 0, 100);
+      st.buzz = clamp(st.buzz + 4, 0, 100);
+      log(st, '✨ 何かが噛み合った。指が勝手に動く感覚。演奏力 +1.5', 'big', '');
     }
   }
 
   function doSns(st) {
-    st.stamina = clamp(st.stamina - 7, 0, 100);
+    st.stamina = clamp(st.stamina - 10, 0, 100);
     var p = PARTS[st.part];
     var looks = st.talent.looks.rank;
-    var sat = 1 / (1 + st.fans / 1000);
-    var rate = (0.004 + st.skill * 0.00008 + st.releases * 0.0006 + st.buzz * 0.00002) * sat;
-    if (st.label) rate *= 1.3;
-    var flat = (1.5 + st.skill * 0.05 + st.releases * 0.9) * p.fansMul * CHARM_FANS[st.talent.charm.rank];
-    var gain = st.fans * rate + flat;
-    var pv = clamp(0.012 + st.skill * 0.00020 + st.releases * 0.0025, 0.012, 0.06);
-    var viralP = clamp((0.005 + st.skill * 0.00008) * LOOKS_VIRAL[looks], 0.002, 0.03);
-    var semiP = viralP + pv * LOOKS_VIRAL[looks];
+    var base = (6 + st.skill * 1.0 + st.buzz * 1.35 + st.releases * 18) * LOOKS_FANS[looks] * CHARM_FANS[st.talent.charm.rank];
+    var gain = base * Math.sqrt(1 + st.fans / 250);
+    if (st.label) gain *= 1.5;
+    var viralP = clamp((0.008 + st.skill * 0.00010) * LOOKS_VIRAL[looks], 0.004, 0.028);
     var r = rnd(st);
     var fansGain = 0, buzzD = 0, txt = '', tone = 'info', icon = '📱';
 
     if (r < viralP) {
-      var mult = 1.20 + rnd(st) * 0.30;
-      fansGain = st.fans * (mult - 1) + rint(st, 6, 18);
-      buzzD = 48;
+      var mult = 0.26 + rnd(st) * 0.18;
+      fansGain = st.fans * mult + rint(st, 6, 16);
+      buzzD = 46;
       txt = '動画が刺さった。通知が止まらない。';
       tone = 'big'; icon = '🚀';
-    } else if (r < semiP) {
+    } else if (r < viralP + 0.10) {
       fansGain = gain * (1.5 + rnd(st) * 0.6) + 2;
       buzzD = 22;
       txt = 'プチバズ。知らない人からコメントが来ている。';
       tone = 'good';
-    } else if (r < semiP + 0.30) {
-      fansGain = gain * 1.25;
+    } else if (r < viralP + 0.42) {
+      fansGain = gain * 1.2;
       buzzD = 12;
       txt = '手応えあり。保存数がいつもより多い。';
       tone = 'good';
-    } else if (r < semiP + 0.72) {
+    } else if (r < viralP + 0.80) {
       fansGain = gain;
       buzzD = 7;
       txt = '普通の投稿。いいねは12件。';
@@ -1111,7 +1172,7 @@ h1.title-logo span{
       tone = 'bad';
     }
 
-    fansGain = Math.round(fansGain * LOOKS_FANS[looks]);
+    fansGain = Math.round(fansGain * p.fansMul);
     if (fansGain < 0) fansGain = 0;
     addFans(st, fansGain);
     st.buzz = clamp(st.buzz + buzzD, 0, 100);
@@ -1125,39 +1186,41 @@ h1.title-logo span{
     }
 
     log(st, txt, tone, icon);
-    log(st, '📱 SNS投稿 — ファン <b>+' + comma(fansGain) + '人</b> / 体力 -8', tone === 'bad' ? 'bad' : 'good', '');
+    log(st, '📱 SNS投稿 — ファン <b>+' + comma(fansGain) + '人</b> / 体力 -10', tone === 'bad' ? 'bad' : 'good', '');
   }
 
   function doSong(st) {
     var fee = BAL.songFee;
     addMoney(st, -fee);
-    st.stamina = clamp(st.stamina - 16, 0, 100);
+    st.stamina = clamp(st.stamina - 22, 0, 100);
     var q = clamp(0.25 + st.skill / 100 * 0.7 + (TECH_Q[st.talent.tech.rank] || 0) + rnd(st) * 0.25, 0.15, 1.15);
     st.releases++;
     st.qualitySum += q;
     st.lifetime.songs++;
     if (st.yearStats) st.yearStats.songs++;
-    var reach = 4 + st.skill * 0.3 + st.fans * 0.02;
+    var reach = 6 + st.skill * 0.5 + st.fans * 0.02;
     addFans(st, reach);
     st.buzz = clamp(st.buzz + 12, 0, 100);
     st.skill = clamp(st.skill + 0.8, 0, 100);
     var title = pick(st, SONG_A) + pick(st, SONG_B);
     log(st, '🎵 「' + title + '」を配信リリース。音源 ' + st.releases + '曲目。', 'big', '');
     log(st, '🎵 配信 — ファン <b>+' + comma(Math.round(reach)) + '人</b> / 配信収入 月 ' + yen(st.passive) + '（まだ小銭）', 'good', '');
+    if (q >= 0.9) log(st, '🔥 手応えが違う。これは、いつかの武器になる。', 'big', '');
   }
 
   function doRest(st) {
     addMoney(st, -BAL.restCost);
-    var gain = st.stamina >= 92 ? 16 : 36;
+    var gain = st.stamina >= 92 ? 26 : 55;
     st.stamina = clamp(st.stamina + gain, 0, 100);
-    st.buzz = clamp(st.buzz - 4, 0, 100);
+    st.buzz = clamp(st.buzz - 5, 0, 100);
     st.lifetime.rests++;
     log(st, pick(st, [
       '昼まで寝た。起きたら夕方だった。',
       '風呂に入って、鍋を作って、何もしなかった。最高。',
       '散歩したら知らない街に出た。それはそれで。',
       '一日中ベッドでYoutube。サムネイルだけ見ていた。',
-      '部屋を片づけたら、去年のセットリストが出てきた。'
+      '部屋を片づけたら、去年のセットリストが出てきた。',
+      '整体に行った。肩が、ずっと鉄だったらしい。'
     ]), 'info', '🛌');
     log(st, '🛌 休息 — 体力 <b>+' + gain + '</b> / ' + yen(-BAL.restCost), 'good', '');
   }
@@ -1175,17 +1238,17 @@ h1.title-logo span{
 
     if (v.tier === 0) {
       st.stamina = clamp(st.stamina - 10, 0, 100);
-      var tips = rint(st, 400, 2400) + Math.round(st.skill * 8);
+      var tips = rint(st, 3000, 9000) + Math.round(st.skill * 120);
       addMoney(st, tips);
-      var fg = rint(st, 1, 4) + (st.skill > 40 ? 1 : 0);
+      var fg = rint(st, 2, 5) + (st.skill > 40 ? 1 : 0);
       addFans(st, fg);
-      st.skill = clamp(st.skill + 0.4, 0, 100);
-      st.buzz = clamp(st.buzz + 3, 0, 100);
+      st.skill = clamp(st.skill + 0.5, 0, 100);
+      st.buzz = clamp(st.buzz + 4, 0, 100);
       st.venuePlays[0] = plays + 1;
       st.lifetime.lives++;
       if (st.yearStats) st.yearStats.lives++;
       log(st, '🛣️ 路上ライブ。駅前で30分。足を止めたのは' + (fg + rint(st, 2, 9)) + '人。', 'info', '');
-      log(st, '🛣️ 投げ銭 <b>+' + yen(tips) + '</b> / ファン +' + fg + '人 / 体力 -12', 'good', '');
+      log(st, '🛣️ 投げ銭 <b>+' + yen(tips) + '</b> / ファン +' + fg + '人 / 体力 -10', 'good', '');
       st.justPlayedTier = null;
       return null;
     }
@@ -1195,23 +1258,23 @@ h1.title-logo span{
     addMoney(st, -upfront);
 
     var famMul = plays === 0 ? 0.75 : (plays === 1 ? 0.88 : (plays === 2 ? 1.0 : 1.06));
-    var conv = 0.020 + st.skill * 0.00035 + st.buzz * 0.00025 + st.releases * 0.0040;
+    var conv = 0.022 + st.skill * 0.00035 + st.buzz * 0.00022 + st.releases * 0.0038;
     conv *= PARTS[st.part].fansMul;
-    var sold = Math.round(st.fans * conv * (0.72 + rnd(st) * 0.6) * famMul * (TECH_LIVE[st.talent.tech.rank] || 1));
+    var sold = Math.round(st.fans * conv * (0.75 + rnd(st) * 0.55) * famMul * (TECH_LIVE[st.talent.tech.rank] || 1));
     sold = Math.max(0, Math.min(v.capacity, sold));
-    var dotta = chance(st, 0.08);
+    var dotta = chance(st, 0.07);
     if (dotta) sold = Math.round(sold * 0.82);
 
-    var ticketBack = sold * 1000;
-    var merch = sold * 500;
-    var travel = 1200;
+    var ticketBack = sold * v.ticket * 0.5;
+    var merch = sold * 600;
+    var travel = 1500 + v.tier * 500;
     addMoney(st, ticketBack + merch - travel);
 
-    var rawFans = sold * 0.55 + 2 + v.tier + (st.buzz > 55 ? 2 : 0);
-    var fansGain = Math.round(Math.min(rawFans, Math.max(8, st.fans * 0.055)));
+    var rawFans = sold * 0.9 + 4 + v.tier * 8 + (st.buzz > 55 ? 2 : 0);
+    var fansGain = Math.round(Math.min(rawFans, Math.max(12, st.fans * 0.18)));
     addFans(st, fansGain);
-    st.stamina = clamp(st.stamina - (23 + v.tier), 0, 100);
-    st.skill = clamp(st.skill + 0.8 + v.tier * 0.25, 0, 100);
+    st.stamina = clamp(st.stamina - (22 + v.tier * 2), 0, 100);
+    st.skill = clamp(st.skill + 1.2, 0, 100);
     st.buzz = clamp(st.buzz + 10, 0, 100);
     st.lifetime.lives++;
     st.lifetime.liveSold += sold;
@@ -1226,16 +1289,17 @@ h1.title-logo span{
     st.justPlayedTier = v.tier;
     st.justPlayedPlays = plays;
 
-    var net = ticketBack + merch - travel - upfront;
+    var net = Math.round(ticketBack + merch - travel - upfront);
     log(st, '🎤 ' + v.name + ' — 動員 <b>' + sold + '人</b>（ノルマ' + quota + '枚）。' + pick(st, [
       'フロアはほどよく埋まった。',
       '転換が長くて、客席が少し減った。',
       '最前列で知らない人が歌ってくれた。',
       '物販でTシャツが3枚売れた。',
       'アンコールはなかった。',
-      '終わったあと、店長が「よかった」と言った。信じる。'
+      '終わったあと、店長が「よかった」と言った。信じる。',
+      '対バンの客が、こっちの物販に来てくれた。'
     ]), 'big', '');
-    log(st, '🎤 ライブ収支 <b>' + (net >= 0 ? '+' : '-') + yen(Math.abs(net)) + '</b> / ファン <b>+' + fansGain + '人</b> / 体力 -' + (26 + v.tier), net >= 0 ? 'good' : 'bad', '');
+    log(st, '🎤 ライブ収支 <b>' + (net >= 0 ? '+' : '-') + yen(Math.abs(net)) + '</b> / ファン <b>+' + fansGain + '人</b> / 体力 -' + (22 + v.tier * 2), net >= 0 ? 'good' : 'bad', '');
 
     if (plays === 0) {
       log(st, '😳 初めての箱。搬入口がわからず、3人に聞いたら全員お客さんだった。（初見ペナルティ −25%）', 'bad', '');
@@ -1287,6 +1351,16 @@ h1.title-logo span{
     }
   }
 
+  /* ================= 素質タグ ================= */
+
+  function triggerTag(def, st) {
+    if (!def.tag) return '';
+    var key = def.tag;
+    var t = st.talent[key];
+    if (!t) return '';
+    return TALENTS[key].emoji + ' ' + TALENTS[key].label + t.rank + '発動！';
+  }
+
   /* ================= ランダムイベント ================= */
 
   function fx(st, d) {
@@ -1297,155 +1371,239 @@ h1.title-logo span{
     if (d.fans) addFans(st, d.fans);
     if (d.fansMul) addFans(st, Math.round(st.fans * (d.fansMul - 1)));
     if (d.buzz) st.buzz = clamp(st.buzz + d.buzz, 0, 100);
+    if (d.heat) addHeat(st, d.heat);
     if (d.passiveMult) st.passiveMult *= d.passiveMult;
+    if (d.scandal) { st.scandals = (st.scandals || 0) + d.scandal; scandalCheck(st); }
   }
 
+  function rankOf(st, key) { return st.talent[key].rank; }
+  function isBadCharm(st) { var r = rankOf(st, 'charm'); return r === 'B' || r === 'C' || r === 'D'; }
+  function isGoodCharm(st) { var r = rankOf(st, 'charm'); return r === 'S' || r === 'A'; }
+
   var EVENTS = [
+    /* ---------- ふつうのバンドイベント ---------- */
     {
-      id: 'nomikai', emoji: '🍻', title: '打ち上げの誘い', weight: 10,
-      body: 'ライブが終わった。店長が「今日は俺が持つから」と言った。会計の直前に、財布を忘れたことに気づいたらしい。',
+      id: 'nomikai', emoji: '🍻', title: '打ち上げの会計ジャンケン', weight: 9,
+      body: '打ち上げ終了。店員が伝票を持ってきた。全員が一斉にジャンケンの構えをしている。負けた人が払うらしい。',
       choices: [
-        { label: '行く', hint: '-¥3,500 / 体力-10 / ファン+4', run: function (st) { fx(st, { money: -3500, stamina: -10, fans: 4, buzz: 6 }); return '朝4時まで語り合った。謎の連帯感が生まれた。次の対バンも決まった気がする。'; } },
-        { label: '一次会だけで帰る', hint: '-¥1,500 / 体力-3 / ファン+1', run: function (st) { fx(st, { money: -1500, stamina: -3, fans: 1, buzz: 2 }); return '22時半に帰宅。えらい。明日の朝、耳がまだ鳴っている。'; } }
+        { label: 'ジャンケンに参加する', hint: '-¥18,000 の可能性 / ファン+', run: function (st) {
+          if (chance(st, 0.5)) { fx(st, { money: -18000, stamina: -8, fans: 4, buzz: 7 }); return '負けた。4人分、¥18,000。でも「お前いいやつだな」とは言われた。'; }
+          fx(st, { stamina: -6, fans: 3, buzz: 5 }); return '勝った。財布は無事。他人の奢りで飲んだ酒は、うまい。';
+        } },
+        { label: 'トイレに逃げる', hint: 'お金は守る / 関係が少し', run: function (st) { fx(st, { stamina: 2, buzz: -6 }); return '10分トイレにいた。戻ったら会計は終わっていた。全員がこちらを見た。'; } }
       ]
     },
     {
-      id: 'cable', emoji: '🔌', title: 'シールドを踏んだ', weight: 9,
-      body: 'リハ中、シールドを踏んで音が消えた。踏んだのは自分だ。',
+      id: 'cable', emoji: '🔌', title: 'シールドを踏んだ', weight: 7,
+      body: 'リハ中、シールドを踏んで音が消えた。踏んだのは自分だ。しかも今日は本番前。',
       choices: [
-        { label: '新品を買う', hint: '-¥3,800 / 安心', run: function (st) { fx(st, { money: -3800, stamina: -2 }); return '楽器屋で一番安いやつ。それでいい。音は出る。'; } },
-        {
-          label: 'ガムテープで応急処置', hint: '無料 / たまに事故', run: function (st) {
-            if (chance(st, 0.5)) { fx(st, { stamina: -2 }); return '奇跡的に鳴った。ガムテープは偉大。'; }
-            fx(st, { money: -6000, stamina: -6, buzz: -5 });
-            return '本番で音が切れた。謝罪と、弁償と、SNSでの軽い謝罪。';
-          }
-        }
+        { label: '新品を買う', hint: '-¥4,800 / 安心', run: function (st) { fx(st, { money: -4800 }); return '楽器屋で一番安いやつ。それでいい。音は出る。'; } },
+        { label: 'ガムテープで応急処置', hint: '無料 / たまに事故', run: function (st) {
+          if (chance(st, 0.55)) { return '奇跡的に鳴った。ガムテープは偉大。'; }
+          fx(st, { money: -12000, stamina: -6, buzz: -6 });
+          return '本番で音が切れた。謝罪と、弁償と、SNSでの軽い謝罪。';
+        } }
       ]
     },
     {
-      id: 'jazz', emoji: '🎹', title: '「ジャズっぽく弾いて」', weight: 6, once: true,
-      body: 'ボーカルからLINE。「次の曲、ジャズっぽく弾いて」。締切は金曜。こちらの返事は、まだ見られていない。',
+      id: 'family_rest', emoji: '🌙', title: '深夜3時のファミレスで謎のバンド論', weight: 9,
+      body: 'リハ後、誰も帰りたくなくてファミレスへ。ボーカルが「俺たちは、本当に売れたいのか？」と言い出した。深夜3時の時点で、答えは出ない。',
       choices: [
-        { label: '3日こもって練習する', hint: '体力-14 / 演奏力+3', run: function (st) { fx(st, { stamina: -14, skill: 3, buzz: 2 }); return '金曜、間に合った。ボーカルは「天才かよ」と言った。たぶん本心。'; } },
-        { label: '白玉でごまかす', hint: '体力+2 / ファン-3', run: function (st) { fx(st, { stamina: 2, fans: -3, buzz: -4 }); return '本番、ボーカルが3回こちらを見た。合計3回。'; } }
+        { label: '朝まで語る', hint: '-¥2,400 / 体力-14 / 結束UP', run: function (st) { fx(st, { money: -2400, stamina: -14, buzz: 10, fans: 2 }); return '朝5時、全員の目が充血していた。結論は出なかったが、次の曲のサビは決まった。'; } },
+        { label: '「明日バイト」で帰る', hint: '体力+2 / 空気が少し', run: function (st) { fx(st, { stamina: 2, buzz: -3 }); return '正しい。正しいが、ボーカルが少し寂しそうな顔をした。'; } }
       ]
     },
     {
-      id: 'scamfest', emoji: '📩', title: '怪しいフェス勧誘', weight: 6, once: true,
-      body: '「世界的フェスの新人枠に貴バンドを推薦します」——差出人はGmail、宛名は「アーティスト様」。主催者名も会場も書いていない。',
+      id: 'bass_tone', emoji: '🎛️', title: 'ベースの音作りが終わらない', weight: 9,
+      body: 'ベースが「この音、ちょっと違う」と言い続けて40分。リハは残り30分。ドラムはもう帰りたそうだ。',
       choices: [
-        {
-          label: '詳細を聞いてみる', hint: '体力-4 / たぶん罠', run: function (st) {
-            fx(st, { stamina: -4 });
-            if (chance(st, 0.55)) { fx(st, { money: -10000 }); return '「登録料3万円」と言われた。そっと閉じた。財布が少し軽い。'; }
-            return '丁寧に断った。向こうはすぐ既読スルーした。';
-          }
-        },
-        { label: 'スルーする', hint: '体力+1', run: function (st) { fx(st, { stamina: 1 }); return '翌週、同じ文面が別アカウントから届いた。正解だった。'; } }
+        { label: '付き合う', hint: '体力-10 / 演奏+1.5 / ベース好感', run: function (st) { fx(st, { stamina: -10, skill: 1.5, buzz: 6 }); return '結局、最初の音に戻った。でもベースは満足そうだった。バンドとはそういうもの。'; } },
+        { label: '時計を見せつける', hint: 'バズ-5 / ベース不機嫌', run: function (st) { fx(st, { buzz: -5, stamina: 2 }); return 'ベースは無言で音を合わせた。帰り道、ずっとイヤホンをしていた。'; } }
       ]
     },
     {
-      id: 'announce', emoji: '📅', title: '告知の会場が違う', weight: 7, once: true,
-      body: '告知画像の会場が、先週の箱のままだった。気づいたのは本番3日前。',
+      id: 'one_fan', emoji: '👁️', title: '対バン相手の客、1人だけ沼らせる', weight: 8,
+      body: '対バンの物販前にいた客が、こちらの出番だけ最前列で泣いていた。対バン相手の目が、こちらを向いている。',
       choices: [
-        { label: '全SNSで訂正する', hint: 'ファン-5 / 体力-5', run: function (st) { fx(st, { buzz: -8, fans: -5, stamina: -5 }); return '謝罪文を書いた。誠意は伝わった、たぶん。'; } },
+        { label: '物販で話しかける', hint: 'ファン+ / 対バンに睨まれる', run: function (st) { fx(st, { fans: Math.max(4, Math.round(st.fans * 0.02)), buzz: 5 }); return '「ずっと待ってました」と言われた。対バンのボーカルと、3秒だけ目が合った。'; } },
+        { label: '見なかったことにする', hint: '波風なし', run: function (st) { fx(st, { stamina: 2 }); return '大人の対応。その客は、次の対バンでも泣いていた。'; } }
+      ]
+    },
+    {
+      id: 'flyer_typo', emoji: '🖨️', title: 'フライヤーの会場名が違う', weight: 8, once: true,
+      body: '刷り上がったフライヤー200枚。会場名が、先月の箱になっている。ライブハウスの店長からDMが来た:「これ、うちじゃないですよね？」',
+      choices: [
+        { label: '全SNSで訂正する', hint: 'バズ-8 / ファン-4 / 誠意', run: function (st) { fx(st, { buzz: -8, fans: -4, stamina: -6 }); return '謝罪文を書いた。誠意は伝わった、たぶん。刷り直しは自腹。'; } },
+        { label: 'シールで貼り直す', hint: '-¥6,000 / 体力-10', run: function (st) { fx(st, { money: -6000, stamina: -10, buzz: 2 }); return '200枚にシールを貼った。3時間かかった。指の腹がベタベタだ。'; } },
         { label: '知らん顔', hint: 'ファン-12 / 危険', run: function (st) { fx(st, { fans: -12, buzz: -12 }); return '当日、2人来た。1人は間違えて来ただけだった。'; } }
       ]
     },
     {
-      id: 'faraway', emoji: '🚌', title: '大阪から急な誘い', weight: 6, cond: function (st) { return st.fans >= 150; },
-      body: '大阪の対バンから「明後日、1バンド抜けてんねん」と連絡。交通費は自腹。',
+      id: 'scamfest', emoji: '📩', title: '謎の「ノルマ10万」フェス勧誘', weight: 7, once: true,
+      body: '「世界基準のフェス、新人枠に貴バンドを推薦します」。出演料は「ノルマ10万円」。会場は「都内某所」。主催者は「株式会社DREAM」。',
       choices: [
-        { label: '行く', hint: '-¥18,000 / ファン+ / 体力-20', run: function (st) { fx(st, { money: -18000, stamina: -20, skill: 2, buzz: 10, fansMul: 1.08, fans: 15 }); return '夜行バスで往復。3時間寝た。ステージは最高だった。'; } },
-        { label: '見送る', hint: '体力+2', run: function (st) { fx(st, { stamina: 2 }); return '丁重にお断りした。通知を閉じるまで少し時間がかかった。'; } }
+        { label: '詳細を聞いてみる', hint: '体力-4 / たぶん罠', run: function (st) {
+          fx(st, { stamina: -4 });
+          if (chance(st, 0.55)) { fx(st, { money: -10000 }); return '「登録料3万円」と言われた。そっと閉じた。財布が少し軽い。'; }
+          return '丁寧に断った。向こうはすぐ既読スルーした。';
+        } },
+        { label: 'スルーする', hint: '体力+1', run: function (st) { fx(st, { stamina: 1 }); return '翌週、同じ文面が別アカウントから届いた。正解だった。'; } }
       ]
     },
     {
-      id: 'quota', emoji: '🎫', title: 'ノルマの追加注文', weight: 8,
-      body: 'ライブハウスの店長「あと5枚、受けといてくれへん？」——笑顔が、少し怖い。',
+      id: 'member_job', emoji: '😐', title: 'メンバーの突然の「就活しようかな」', weight: 8, once: true,
+      body: 'ドラムがグループLINEに「ちょっと就活しようかなと思って」と送ってきた。既読は3。誰も返信していない。',
       choices: [
-        { label: '買い取る', hint: '-¥5,000', run: function (st) { fx(st, { money: -5000, buzz: 3 }); return '財布が軽くなった。でも次の出演は決まった。'; } },
-        { label: '丁寧に断る', hint: 'ファン-2 / 関係悪化', run: function (st) { fx(st, { buzz: -6, fans: -2 }); return '「そうか」と言われた。その「そうか」が少し長かった。'; } }
+        { label: '引き止める', hint: '-¥6,000 / 体力-8 / 結束UP', run: function (st) { fx(st, { money: -6000, stamina: -8, buzz: 10 }); return '飲みに連れ出した。「バンドが落ち着いたら考える」と言った。落ち着く日は来ない。'; } },
+        { label: '「いいと思う」と返す', hint: 'バズ-10 / 音が薄くなる', run: function (st) { fx(st, { buzz: -10, fans: -6 }); return '本音だった。次のライブ、ドラムは少しだけ遠くで叩いていた。'; } }
       ]
     },
     {
-      id: 'shift', emoji: '⏰', title: 'シフト5連勤', weight: 7, cond: function (st) { return st.money < 150000; },
-      body: 'バイト先の店長「今週だけ、5連勤いける？」',
+      id: 'sa_gyusuji', emoji: '🍢', title: 'SAで牛串を食べて赤字拡大', weight: 7,
+      body: '深夜の高速、サービスエリア。牛串が¥700。今日のライブのギャラは¥0。胃袋は、経済状況を一切考慮しない。',
       choices: [
-        { label: '受ける', hint: '+¥24,000 / 体力-28', run: function (st) { fx(st, { money: 24000, stamina: -28 }); return '5連勤を完走した。魂が抜けているが、口座は元気。'; } },
+        { label: '食べる', hint: '-¥3,800 / 体力+6 / バズ+3', run: function (st) { fx(st, { money: -3800, stamina: 6, buzz: 3 }); return '4本食べた。¥2,800。ソースが上手かった。人生は、こういうので持っている。'; } },
+        { label: '我慢して水を飲む', hint: '体力-2', run: function (st) { fx(st, { stamina: -2, money: 0 }); return '水を2杯飲んだ。SAの自販機の前で、3分立ち尽くした。'; } }
+      ]
+    },
+    {
+      id: 'cheki_zero', emoji: '📸', title: 'チェキ列、0人', weight: 8,
+      body: '物販の準備ができた。チェキ¥500、サイン入り。目の前には誰もいない。対バンの物販には、8人の列。',
+      choices: [
+        { label: '自分で1枚買う', hint: '-¥500 / バズ-3', run: function (st) { fx(st, { money: -500, buzz: -3, stamina: 1 }); return '自分の写真を自分で買った。メンバーが「何やってんの」と笑った。少し救われた。'; } },
+        { label: '呼び込みに出る', hint: '体力-10 / ファン+', run: function (st) { fx(st, { stamina: -10, fans: Math.max(2, Math.round(st.fans * 0.015)), buzz: 4 }); return '「チェキどうですか！」と10分叫んだ。2人が来てくれた。声が枯れた。'; } }
+      ]
+    },
+    {
+      id: 'van_ac', emoji: '🚐', title: '機材車のエアコン故障', weight: 6, once: true, cond: function (st) { return st.venue >= 2; },
+      body: '8月。機材車のエアコンが壊れた。窓を開けると、高速の風が熱い。ベースが「俺、干からびる」と言った。',
+      choices: [
+        { label: '修理に出す', hint: '-¥38,000', run: function (st) { fx(st, { money: -38000 }); return '部品代込みで¥38,000。車は涼しくなった。財布は寒くなった。'; } },
+        { label: '窓全開で行く', hint: '体力-14 / バズ-4', run: function (st) { fx(st, { stamina: -14, buzz: -4 }); return '4時間、ドライヤーの風を浴びながら移動した。到着時、全員が少し怒っていた。'; } }
+      ]
+    },
+    {
+      id: 'quota_add', emoji: '🎫', title: 'ノルマの追加注文', weight: 8,
+      body: 'ライブハウスの店長「あと5枚、受けといてくれへん？」——笑顔が、少し怖い。今月の財布は、かなり薄い。',
+      choices: [
+        { label: '買い取る', hint: '-¥10,000 / 関係良好', run: function (st) { fx(st, { money: -10000, buzz: 4 }); return '財布が軽くなった。でも次の出演は決まった。店長は覚えていてくれる。'; } },
+        { label: '丁寧に断る', hint: 'バズ-6 / ファン-2', run: function (st) { fx(st, { buzz: -6, fans: -2 }); return '「そうか」と言われた。その「そうか」が、少し長かった。'; } }
+      ]
+    },
+    {
+      id: 'shift5', emoji: '⏰', title: 'シフト5連勤', weight: 6, cond: function (st) { return st.money < 220000; },
+      body: 'バイト先の店長「今月だけ、5連勤いける？」——断る理由は、ある。でも口座残高が、先に答えを出している。',
+      choices: [
+        { label: '受ける', hint: '+¥68,000 / 体力-40', run: function (st) { fx(st, { money: 68000, stamina: -40 }); return '5連勤を完走した。魂が抜けているが、口座は元気。'; } },
         { label: '断る', hint: '体力+2', run: function (st) { fx(st, { stamina: 2 }); return '「大丈夫です」と言った。店長の目が少し冷たかった。'; } }
       ]
     },
     {
-      id: 'parent', emoji: '☎️', title: '母からの電話', weight: 4, once: true,
-      body: '母から電話。「そろそろ就職は？」——安定って、なんだっけ。',
+      id: 'parent_call', emoji: '☎️', title: '母からの電話', weight: 5, once: true,
+      body: '母から電話。「元気？ そろそろ、ちゃんとした仕事は？」——安定って、なんだっけ。',
       choices: [
         { label: '適当に流す', hint: '体力-6', run: function (st) { fx(st, { stamina: -6 }); return '「うん、考えてる」で切り抜けた。切り抜けたのか？'; } },
-        { label: '正直に話す', hint: '体力+8', run: function (st) { fx(st, { stamina: 8 }); return '意外と応援された。「CD送って」と言われた。'; } }
+        { label: '正直に話す', hint: '体力+8 / お金-?', run: function (st) { fx(st, { stamina: 8 }); return '意外と応援された。「CD送って」と言われた。送るCDが、まだ1枚もない。'; } }
       ]
     },
     {
-      id: 'synth', emoji: '🎛️', title: '中古シンセとの出会い', weight: 4, once: true, cond: function (st) { return st.money >= 35000; },
-      body: 'リサイクルショップの奥に、30年前のシンセが¥32,000で転がっていた。',
+      id: 'neighbor', emoji: '🔊', title: '隣人が来た', weight: 6,
+      body: '夜23時、キーボードの音が壁を抜けたらしい。隣人がインターホンを押している。インターホンは3回鳴った。',
       choices: [
-        { label: '買う', hint: '-¥32,000 / 演奏力+4', run: function (st) { fx(st, { money: -32000, skill: 4, buzz: 3 }); return '家に帰って電源が入らないことに気づいた。それでも愛せる。'; } },
-        { label: '我慢する', hint: '体力-2', run: function (st) { fx(st, { stamina: -2 }); return '帰り道、ずっとメルカリで検索していた。'; } }
+        { label: 'ヘッドホンを買う', hint: '-¥9,000 / 演奏+1', run: function (st) { fx(st, { money: -9000, skill: 1 }); return '密閉型。世界が静かになった。隣人も静かになった。'; } },
+        { label: '防音シートを貼る', hint: '-¥4,500', run: function (st) { fx(st, { money: -4500 }); return '貼った。たぶん効いてる。たぶん。'; } },
+        { label: '謝りに行く', hint: '-¥2,000 / 体力-2', run: function (st) { fx(st, { money: -2000, stamina: -2 }); return '手土産のプリンで和解した。次の日、菓子折りが返ってきた。'; } }
+      ]
+    },
+    {
+      id: 'stream47', emoji: '💸', title: '配信の分配金', weight: 6, cond: function (st) { return st.releases >= 1; },
+      body: '配信の分配金が振り込まれた。¥47。明細には「海外分 ¥3」とも書いてある。',
+      choices: [
+        { label: 'コーヒーを買う', hint: '-¥500 / 体力+4', run: function (st) { fx(st, { money: -500, stamina: 4 }); return '47円のために、500円使った。それがバンドマン。'; } },
+        { label: 'スクショして保存', hint: '体力+2', run: function (st) { fx(st, { stamina: 2 }); return 'フォルダ名は「いつか」。'; } }
       ]
     },
     {
       id: 'wallet', emoji: '👛', title: '財布がない', weight: 4, once: true,
-      body: '財布がない。昨日のスタジオか、コンビニか、夢の中か。',
+      body: '財布がない。先月のスタジオか、コンビニか、夢の中か。',
       choices: [
-        {
-          label: '交番に届け出る', hint: 'たぶん戻る', run: function (st) {
-            if (chance(st, 0.65)) { fx(st, { stamina: -3 }); return '誰かが届けてくれていた。現金は無事。世の中、捨てたもんじゃない。'; }
-            fx(st, { money: -6000 }); return '戻ってきたが、現金だけ抜かれていた。世の中、そんなもん。';
-          }
-        },
-        { label: '探さずに新調する', hint: '-¥6,000', run: function (st) { fx(st, { money: -6000 }); return '新しい財布を買った。カードの再発行は1週間かかる。'; } }
+        { label: '交番に届け出る', hint: 'たぶん戻る', run: function (st) {
+          if (chance(st, 0.65)) { fx(st, { stamina: -3 }); return '誰かが届けてくれていた。現金は無事。世の中、捨てたもんじゃない。'; }
+          fx(st, { money: -12000 }); return '戻ってきたが、現金だけ抜かれていた。世の中、そんなもん。';
+        } },
+        { label: '探さずに新調する', hint: '-¥12,000', run: function (st) { fx(st, { money: -12000 }); return '新しい財布を買った。カードの再発行は1ヶ月かかる。'; } }
       ]
     },
     {
-      id: 'member', emoji: '😐', title: 'ギターが来ない', weight: 7,
-      body: 'ギターが2週間練習に来ていない。グループLINEは既読だけついている。',
+      id: 'gearshop', emoji: '🎸', title: '楽器屋の試奏室', weight: 5,
+      body: '楽器屋の試奏室。店員の指が速すぎて、何も言えなくなった。壁には「試奏はお気軽に」と書いてある。',
       choices: [
-        { label: '飲みに誘う', hint: '-¥4,000 / 関係修復', run: function (st) { fx(st, { money: -4000, stamina: -6, buzz: 5 }); return '2時間話した。「来週から行く」と言った。来週、来た。'; } },
-        { label: '放っておく', hint: 'ファン-6', run: function (st) { fx(st, { fans: -6, buzz: -8 }); return '音が薄い。ステージ上で、3回アイコンタクトを無視された。'; } }
+        { label: '何も買わずに出る', hint: '演奏+1 / 体力-2', run: function (st) { fx(st, { skill: 1, stamina: -2 }); return '家で1時間練習した。悔しさは燃料になる。'; } },
+        { label: '小物を買う', hint: '-¥4,500 / 演奏+1.5', run: function (st) { fx(st, { money: -4500, skill: 1.5 }); return 'ピックとストラップ。買っただけで上手くなった気がする。'; } }
+      ]
+    },
+    {
+      id: 'rival', emoji: '🤯', title: '格上の対バン', weight: 6, cond: function (st) { return st.fans >= 300; },
+      body: '対バンが、明らかに格上だった。しかも全員20歳。こちらの出番は、その前。',
+      choices: [
+        { label: '悔しくて練習する', hint: '体力-12 / 演奏+3', run: function (st) { fx(st, { stamina: -12, skill: 3 }); return '帰り道、イヤホンでずっと自分の音を聴いていた。'; } },
+        { label: '素直に飲む', hint: '-¥4,000 / ファン+3', run: function (st) { fx(st, { money: -4000, stamina: -4, fans: 3 }); return '「一緒にやりましょう」と言われた。社交辞令でも嬉しい。'; } }
+      ]
+    },
+    {
+      id: 'doomscroll', emoji: '📲', title: 'TikTokの沼', weight: 6,
+      body: 'TikTokを開いたら3時間経っていた。参考にすべき動画は1本も覚えていない。指だけが、まだ動きたがっている。',
+      choices: [
+        { label: '1本だけ撮る', hint: '体力-5 / バズ+6', run: function (st) { fx(st, { stamina: -5, buzz: 6 }); return '撮った。編集は来月やる。来月やる。'; } },
+        { label: '寝る', hint: '体力+8', run: function (st) { fx(st, { stamina: 8 }); return '寝た。これが正解かもしれない。'; } }
+      ]
+    },
+    {
+      id: 'announce_wrong', emoji: '📅', title: '告知の会場が違う', weight: 6, once: true,
+      body: '告知画像の会場が、先月の箱のままだった。気づいたのは本番3日前。',
+      choices: [
+        { label: '全SNSで訂正する', hint: 'ファン-6 / 体力-5', run: function (st) { fx(st, { buzz: -8, fans: -6, stamina: -5 }); return '謝罪文を書いた。誠意は伝わった、たぶん。'; } },
+        { label: '知らん顔', hint: 'ファン-14 / 危険', run: function (st) { fx(st, { fans: -14, buzz: -12 }); return '当日、2人来た。1人は間違えて来ただけだった。'; } }
+      ]
+    },
+    {
+      id: 'typhoon', emoji: '🌀', title: '台風で中止', weight: 4, once: true, cond: function (st) { return st.venue >= 1; },
+      body: '台風でライブが中止。ノルマは戻ってこない。窓の外では、看板が飛んでいる。',
+      choices: [
+        { label: '払い戻しを待つ', hint: '-¥15,000', run: function (st) { fx(st, { money: -15000 }); return 'ノルマ分は返ってこなかった。「不可抗力」だそうだ。'; } },
+        { label: '自主企画を打つ', hint: '-¥25,000 / ファン+', run: function (st) { fx(st, { money: -25000, fans: 20, buzz: 8, stamina: -10 }); return '4組集めた。打ち上げは楽しかった。会計は痛かった。'; } }
       ]
     },
     {
       id: 'contest', emoji: '🏆', title: '商店街のコンテスト', weight: 5, cond: function (st) { return st.fans >= 200; }, once: true,
-      body: '商店街のインディーズコンテスト。優勝賞金10万円。審査員はたぶん商店街の会長。',
+      body: '商店街のインディーズコンテスト。優勝賞金10万円。審査員はたぶん商店街の会長。副賞は米30kg。',
       choices: [
-        {
-          label: '出る', hint: '-¥3,000 / 優勝で+¥100,000', run: function (st) {
-            fx(st, { money: -3000, stamina: -8 });
-            if (chance(st, 0.3)) { fx(st, { money: 100000, fansMul: 1.12, buzz: 20 }); return '優勝した。副賞は米30kg。重い。でも嬉しい。'; }
-            fx(st, { fans: 3, buzz: 4 }); return '2位。米はもらえなかった。悔しい。';
-          }
-        },
+        { label: '出る', hint: '-¥3,000 / 優勝で+¥100,000', run: function (st) {
+          fx(st, { money: -3000, stamina: -8 });
+          if (chance(st, 0.3)) { fx(st, { money: 100000, fansMul: 1.12, buzz: 20 }); return '優勝した。副賞は米30kg。重い。でも嬉しい。'; }
+          fx(st, { fans: 5, buzz: 4 }); return '2位。米はもらえなかった。悔しい。';
+        } },
         { label: '出ない', hint: '体力+1', run: function (st) { fx(st, { stamina: 1 }); return '「出ればよかった」と3日後に思った。'; } }
       ]
     },
     {
+      id: 'senpai_breakup', emoji: '💔', title: '先輩バンドの解散', weight: 5, once: true, cond: function (st) { return st.fans >= 300; },
+      body: 'ずっと対バンしてた先輩バンドが、来月で解散する。最後のライブのフライヤーには「ありがとう」とだけ書いてある。',
+      choices: [
+        { label: '物販を手伝う', hint: '体力-8 / ファン+', run: function (st) { fx(st, { stamina: -8, fans: Math.max(8, Math.round(st.fans * 0.03)), buzz: 8 }); return '最後の物販は行列だった。店長が泣いていた。'; } },
+        { label: '自分のことだけ考える', hint: '体力+2 / バズ-3', run: function (st) { fx(st, { stamina: 2, fans: -2, buzz: -3 }); return '自分たちの練習をした。正しい。たぶん正しい。'; } }
+      ]
+    },
+    {
       id: 'hater', emoji: '💬', title: 'リプライが刺さる', weight: 6, cond: function (st) { return st.fans >= 100; },
-      body: '「演奏雑すぎ」というリプライが付いた。アカウント名は「音楽一家」。',
+      body: '「演奏雑すぎ」というリプライが付いた。アカウント名は「音楽一家」。プロフィールには3歳の子どもが写っている。',
       choices: [
         { label: '非表示にして寝る', hint: '体力+3', run: function (st) { fx(st, { stamina: 3 }); return '正解。朝には忘れていた。'; } },
         { label: '長文で反論する', hint: 'ファン-4 / 危険', run: function (st) { fx(st, { stamina: -6, fans: -4, buzz: -10 }); return '引用リポストが増えた。あの、増え方が違う。'; } }
       ]
     },
     {
-      id: 'typhoon', emoji: '🌀', title: '台風で中止', weight: 3, once: true, cond: function (st) { return st.venue >= 1; },
-      body: '台風でライブが中止。ノルマは戻ってこない。',
-      choices: [
-        { label: '払い戻しを待つ', hint: '-¥8,000', run: function (st) { fx(st, { money: -8000 }); return 'ノルマ分は返ってこなかった。「不可抗力」だそうだ。'; } },
-        { label: '自主企画を打つ', hint: '-¥12,000 / ファン+10', run: function (st) { fx(st, { money: -12000, fans: 10, buzz: 8, stamina: -10 }); return '4組集めた。打ち上げは楽しかった。会計は痛かった。'; } }
-      ]
-    },
-    {
-      id: 'playlist', emoji: '🎧', title: '知らないプレイリスト', weight: 5, once: true, cond: function (st) { return st.releases >= 1; },
+      id: 'playlist_unknown', emoji: '🎧', title: '知らないプレイリスト', weight: 5, once: true, cond: function (st) { return st.releases >= 1; },
       body: '海外のユーザーが作ったプレイリストに、あなたの曲が入っていた。その人のフォロワーは43人。',
       choices: [
         { label: 'お礼のDMを送る', hint: 'ファン+', run: function (st) { fx(st, { fans: Math.max(3, Math.round(st.fans * 0.02)), buzz: 6 }); return '返事が来た。英語だった。翻訳して、3回読んだ。'; } },
@@ -1453,204 +1611,278 @@ h1.title-logo span{
       ]
     },
     {
-      id: 'konbini', emoji: '🏪', title: '人違い', weight: 5,
+      id: 'konbini_mistake', emoji: '🏪', title: '人違い', weight: 5,
       body: 'レジで「あのバンドの人ですよね」と声をかけられた。明らかに人違いだが、悪い気はしない。',
       choices: [
         { label: '「はい」と言う', hint: 'ファン+2 / 体力+3', run: function (st) { fx(st, { fans: 2, stamina: 3 }); return '3分間、知らない曲の話を聞いた。悪くなかった。'; } },
         { label: '訂正する', hint: '体力+1', run: function (st) { fx(st, { stamina: 1 }); return '「似てますよね」で終わった。少しだけ損した気分。'; } }
       ]
     },
+
+    /* ---------- 素質イベント（顔・性格・技術） ---------- */
     {
-      id: 'senpai', emoji: '💔', title: '先輩バンドの解散', weight: 4, once: true, cond: function (st) { return st.fans >= 150; },
-      body: 'ずっと対バンしてた先輩バンドが、来月で解散する。',
+      id: 'looks_photo', emoji: '📷', title: '撮影のオファー', weight: 8, tag: 'looks', cond: function (st) { return st.talent.looks.rank === 'S' || st.talent.looks.rank === 'A'; },
+      body: 'フリーのカメラマンから「ポートレートを撮らせてほしい」とDM。条件は「SNSに載せること」。',
       choices: [
-        { label: '物販を手伝う', hint: '体力-8 / ファン+', run: function (st) { fx(st, { stamina: -8, fans: Math.max(5, Math.round(st.fans * 0.03)), buzz: 8 }); return '最後の物販は行列だった。店長が泣いていた。'; } },
-        { label: '自分のことだけ考える', hint: '体力+2', run: function (st) { fx(st, { stamina: 2, fans: -2 }); return '自分たちの練習をした。正しい。たぶん正しい。'; } }
+        { label: '撮ってもらう', hint: 'ファン+ / バズ+', run: function (st) { fx(st, { fans: Math.max(6, Math.round(st.fans * 0.03)), buzz: 10, stamina: -4 }); return '写真が仕上がった。顔が、ずるいくらい良く写っている。投稿したら保存数が跳ねた。'; } },
+        { label: '丁寧に断る', hint: '練習+1', run: function (st) { fx(st, { skill: 1 }); return '断った。その夜、自分の顔を鏡で3回見た。'; } }
       ]
     },
     {
-      id: 'neighbor', emoji: '🔊', title: '隣人が来た', weight: 6,
-      body: '夜23時、キーボードの音が壁を抜けたらしい。隣人がインターホンを押している。',
-      choices: [
-        { label: 'ヘッドホンを買う', hint: '-¥6,000 / 演奏+1', run: function (st) { fx(st, { money: -6000, skill: 1 }); return '密閉型。世界が静かになった。隣人も静かになった。'; } },
-        { label: '防音シートを貼る', hint: '-¥3,000', run: function (st) { fx(st, { money: -3000 }); return '貼った。たぶん効いてる。たぶん。'; } },
-        { label: '謝りに行く', hint: '-¥1,200', run: function (st) { fx(st, { money: -1200, stamina: -2 }); return '手土産のプリンで和解した。次の日、菓子折りが返ってきた。'; } }
-      ]
-    },
-    {
-      id: 'streaming', emoji: '💸', title: '配信の分配金', weight: 6, cond: function (st) { return st.releases >= 1; },
-      body: '配信の分配金が振り込まれた。¥47。',
-      choices: [
-        { label: '自分のためにコーヒーを買う', hint: '-¥400 / 体力+4', run: function (st) { fx(st, { money: -400, stamina: 4 }); return '47円のために、400円使った。それがバンドマン。'; } },
-        { label: 'スクショして保存', hint: '体力+2', run: function (st) { fx(st, { stamina: 2 }); return 'フォルダ名は「いつか」。'; } }
-      ]
-    },
-    {
-      id: 'wedding', emoji: '💒', title: '結婚式で弾いて', weight: 4, once: true, cond: function (st) { return st.skill >= 35; },
-      body: '友人の結婚式で「3曲だけ弾いてくれへん？」と依頼が来た。',
-      choices: [
-        { label: '引き受ける', hint: '+¥30,000 / 体力-18', run: function (st) { fx(st, { money: 30000, stamina: -18, skill: 1 }); return 'アンコールは1曲だけだった。新郎の母が泣いていた。'; } },
-        { label: '断る', hint: '体力+2', run: function (st) { fx(st, { stamina: 2 }); return '「また今度」と言った。たぶん来ない。'; } }
-      ]
-    },
-    {
-      id: 'gearshop', emoji: '🎸', title: '楽器屋の試奏室', weight: 5,
-      body: '楽器屋の試奏室。店員の指が速すぎて、何も言えなくなった。',
-      choices: [
-        { label: '何も買わずに出る', hint: '演奏+1 / 体力-2', run: function (st) { fx(st, { skill: 1, stamina: -2 }); return '家で1時間練習した。悔しさは燃料になる。'; } },
-        { label: '小物を買う', hint: '-¥3,500 / 演奏+2', run: function (st) { fx(st, { money: -3500, skill: 2 }); return 'ピックとストラップ。買っただけで上手くなった気がする。'; } }
-      ]
-    },
-    {
-      id: 'rival', emoji: '🤯', title: '格上の対バン', weight: 5, cond: function (st) { return st.fans >= 300; },
-      body: '対バンが、明らかに格上だった。しかも全員20歳。',
-      choices: [
-        { label: '悔しくて練習する', hint: '体力-12 / 演奏+3', run: function (st) { fx(st, { stamina: -12, skill: 3 }); return '帰り道、イヤホンでずっと自分の音を聴いていた。'; } },
-        { label: '素直に飲む', hint: '-¥3,000 / ファン+2', run: function (st) { fx(st, { money: -3000, stamina: -4, fans: 2 }); return '「一緒にやりましょう」と言われた。社交辞令でも嬉しい。'; } }
-      ]
-    },
-    {
-      id: 'doomscroll', emoji: '📲', title: 'TikTokの沼', weight: 5,
-      body: 'TikTokを開いたら3時間経っていた。参考にすべき動画は1本も覚えていない。',
-      choices: [
-        { label: '1本だけ撮る', hint: '体力-4 / バズ+', run: function (st) { fx(st, { stamina: -4, buzz: 4 }); return '撮った。編集は明日やる。明日やる。'; } },
-        { label: '寝る', hint: '体力+6', run: function (st) { fx(st, { stamina: 6 }); return '寝た。これが正解かもしれない。'; } }
-      ]
-    },
-    /* ---- 素質イベント ---- */
-    {
-      id: 'connection', emoji: '🤝', title: '先輩からの紹介', weight: 8,
-      cond: function (st) { return st.talent.personality.rank === 'S' || st.talent.personality.rank === 'A'; },
-      body: 'いつもよくしてくれる先輩から「今度のイベント、1枠空いてるけど出る？」と連絡。人がいいと、こういう連絡が来る。',
-      choices: [
-        { label: '出る', hint: '+¥15,000 / ファン+ / 体力-12', run: function (st) { fx(st, { money: 15000, stamina: -12, fans: 8, buzz: 6, fansMul: 1.02 }); return 'ギャラが出た。初めて、ライブでお金をもらった。'; } },
-        { label: '今回は遠慮する', hint: '体力+2', run: function (st) { fx(st, { stamina: 2 }); return '「次はぜひ」と言った。次の連絡は、まだ来ない。'; } }
-      ]
-    },
-    {
-      id: 'street_scout', emoji: '🕶️', title: '駅前で声をかけられた', weight: 6,
-      cond: function (st) { return st.talent.looks.rank === 'S' || st.talent.looks.rank === 'A'; },
+      id: 'looks_street', emoji: '🕶️', title: '駅前で声をかけられた', weight: 6, tag: 'looks', cond: function (st) { return st.talent.looks.rank === 'S' || st.talent.looks.rank === 'A'; },
       body: '駅前で「モデルさんですか？」と声をかけられた。たぶんスカウトか、詐欺か、その両方。',
       choices: [
-        {
-          label: '話を聞いてみる', hint: 'ファン+ / たぶん怪しい', run: function (st) {
-            if (chance(st, 0.6)) { fx(st, { fans: Math.max(4, Math.round(st.fans * 0.03)), buzz: 5 }); return 'プロフィール写真を撮ってもらった。顔が強いと、こういうことが起きる。'; }
-            fx(st, { stamina: -4, money: -3000 }); return '「登録料」を払わされそうになった。逃げた。';
-          }
-        },
+        { label: '話を聞いてみる', hint: 'ファン+ / たぶん怪しい', run: function (st) {
+          if (chance(st, 0.6)) { fx(st, { fans: Math.max(5, Math.round(st.fans * 0.03)), buzz: 5 }); return 'プロフィール写真を撮ってもらった。顔が強いと、こういうことが起きる。'; }
+          fx(st, { stamina: -5, money: -6000 }); return '「登録料」を払わされそうになった。逃げた。';
+        } },
         { label: '無視して歩く', hint: '体力+1', run: function (st) { fx(st, { stamina: 1 }); return '正解。世の中には、顔だけで近づいてくる人がいる。'; } }
       ]
     },
     {
-      id: 'goukon', emoji: '💋', title: '合コンの誘い', weight: 5,
-      cond: function (st) { return st.talent.charm.rank === 'B' || st.talent.charm.rank === 'C' || st.talent.charm.rank === 'D'; },
-      body: '友人の友人から「合コン行きません？」とLINE。金曜の夜、スタジオは空いている。',
+      id: 'looks_hide', emoji: '🎭', title: 'ジャケ写、顔を隠すか問題', weight: 5, tag: 'looks', cond: function (st) { return st.talent.looks.rank === 'C' || st.talent.looks.rank === 'D'; },
+      body: 'ジャケット写真の打ち合わせ。デザイナーが「顔、隠しますか？」と、とても優しく聞いてきた。',
       choices: [
-        { label: '行く', hint: '-¥4,000 / 体力-8 / 女癖が加速', run: function (st) { fx(st, { money: -4000, stamina: -8, buzz: 3, fans: 2 }); return '楽しかった。名前を3人覚えたが、たぶん向こうは1人も覚えていない。'; } },
-        { label: 'スタジオに行く', hint: '演奏+1', run: function (st) { fx(st, { stamina: -6, skill: 1 }); return '正しい選択。たぶん、10年後に効く。'; } }
-      ]
-    },
-    /* ---- 初めての箱（慣れない様子） ---- */
-    {
-      id: 'aw_door', emoji: '🚪', title: '搬入口がわからない', weight: 6, hidden: true,
-      body: '初めての箱。搬入口を探して楽屋口を3回間違えた。最後に案内してくれたのは、お客さんだった。',
-      choices: [
-        { label: '素直に事務所へ戻って聞く', hint: '体力-3', run: function (st) { fx(st, { stamina: -3 }); return '5分で着いた。最初から聞けばよかった。'; } },
-        { label: '勘で奥へ進む', hint: '体力-6 / バズ-2', run: function (st) { fx(st, { stamina: -6, buzz: -2 }); return 'ステージ袖にいきなり出た。拍手が起きた。たぶん温かい目。'; } }
+        { label: '隠す', hint: 'バズ+4 / 演奏+1', run: function (st) { fx(st, { buzz: 4, skill: 1 }); return '後ろ姿の写真になった。なぜか、ちょっとかっこいい。'; } },
+        { label: '隠さない', hint: 'ファン+ / 度胸', run: function (st) { fx(st, { fans: Math.max(3, Math.round(st.fans * 0.015)), buzz: 2 }); return '顔を出した。誰も何も言わなかった。それが一番、効いた。'; } }
       ]
     },
     {
-      id: 'aw_room', emoji: '🛋️', title: '楽屋が広すぎる', weight: 6, hidden: true,
-      body: '楽屋が4人には広すぎる。ソファが3つある。どう座ればいいのかわからない。',
+      id: 'pers_connection', emoji: '🤝', title: '先輩からの紹介', weight: 8, tag: 'personality', cond: function (st) { return st.talent.personality.rank === 'S' || st.talent.personality.rank === 'A'; },
+      body: 'いつもよくしてくれる先輩から「今度のイベント、1枠空いてるけど出る？」と連絡。人がいいと、こういう連絡が来る。',
       choices: [
-        { label: '静かに準備する', hint: '演奏+1 / 体力+1', run: function (st) { fx(st, { skill: 1, stamina: 1 }); return 'いつも通りにできた。広さに慣れるまで、あと2回。'; } },
-        { label: 'はしゃぐ', hint: '体力-3 / バズ+3', run: function (st) { fx(st, { stamina: -3, buzz: 3, fans: 1 }); return 'ソファで記念撮影。SNSに上げたら、それなりにウケた。'; } }
+        { label: '出る', hint: '+¥25,000 / ファン+', run: function (st) { fx(st, { money: 25000, stamina: -12, fans: 12, buzz: 6, fansMul: 1.02 }); return 'ギャラが出た。初めて、ライブでお金をもらった。'; } },
+        { label: '今回は遠慮する', hint: '体力+2', run: function (st) { fx(st, { stamina: 2 }); return '「次はぜひ」と言った。次の連絡は、まだ来ない。'; } }
       ]
     },
     {
-      id: 'aw_monitor', emoji: '🎧', title: '返しの音が違う', weight: 6, hidden: true,
-      body: '自分の音が返ってこない。イヤモニの中は、他人のベースだけが鳴っている。',
+      id: 'pers_quiet', emoji: '🫥', title: '楽屋で誰とも話さない', weight: 5, tag: 'personality', cond: function (st) { return st.talent.personality.rank === 'C' || st.talent.personality.rank === 'D'; },
+      body: '対バンの楽屋。4組が和気あいあいと話している。こちらのバンドは、全員がスマホを見ている。',
       choices: [
-        { label: 'PAさんに相談する', hint: '体力-2 / 演奏+1', run: function (st) { fx(st, { stamina: -2, skill: 1 }); return '直してもらった。「言ってくれればいいのに」と笑われた。'; } },
-        { label: '我慢して弾く', hint: 'バズ-3', run: function (st) { fx(st, { buzz: -3, stamina: -2 }); return '勘で弾いた。合っていたのは、たぶん3割。'; } }
+        { label: '話しかけに行く', hint: '体力-6 / ファン+', run: function (st) { fx(st, { stamina: -6, fans: Math.max(3, Math.round(st.fans * 0.015)), buzz: 5 }); return '「一緒に撮りましょう」と言われた。話してみれば、みんないいやつだった。'; } },
+        { label: 'スマホを続ける', hint: '体力+2 / バズ-2', run: function (st) { fx(st, { stamina: 2, buzz: -2 }); return '気づいたら本番だった。声をかけられなかったことは、誰も知らない。'; } }
       ]
     },
     {
-      id: 'aw_far', emoji: '👀', title: '客席が遠い', weight: 6, hidden: true,
-      body: 'ステージが高くて、客席が遠い。どこを見ればいいのか、わからない。',
+      id: 'tech_session', emoji: '🎼', title: 'セッションに呼ばれる', weight: 6, tag: 'tech', cond: function (st) { return st.talent.tech.rank === 'S' || st.talent.tech.rank === 'A'; },
+      body: '知らないバンドから「キーボード、弾いてくれませんか」と連絡。譜面は当日渡すらしい。',
       choices: [
-        { label: '前に出てみる', hint: 'ファン+2 / バズ+3', run: function (st) { fx(st, { fans: 2, buzz: 3, stamina: -2 }); return 'ステージの端まで歩いた。最前列が手を振ってくれた。'; } },
-        { label: 'いつもの位置で弾く', hint: '体力-1', run: function (st) { fx(st, { stamina: -1 }); return '自分の立ち位置から動けなかった。次は歩こう。'; } }
+        { label: '行く', hint: '+¥20,000 / 演奏+2', run: function (st) { fx(st, { money: 20000, stamina: -10, skill: 2, buzz: 6 }); return '初見で弾いた。3人に「なんでうちにいないの」と言われた。'; } },
+        { label: '断る', hint: '体力+2', run: function (st) { fx(st, { stamina: 2 }); return '断った。そのバンドは、あとで少し売れた。'; } }
       ]
     },
     {
-      id: 'aw_pa', emoji: '🎚️', title: 'PAへの注文が怖い', weight: 6, hidden: true,
-      body: '「もうちょい、俺の声を前に」と言いたい。でも、PAさんの顔が怖い。',
+      id: 'tech_blank', emoji: '🫠', title: '本番でコードを忘れた', weight: 5, tag: 'tech', cond: function (st) { return st.talent.tech.rank === 'C' || st.talent.tech.rank === 'D'; },
+      body: '2曲目のサビ前。指が、どこにも行けなくなった。ボーカルが振り返って、こちらを見ている。',
       choices: [
-        { label: '勇気を出して言う', hint: '演奏+1 / バズ+2', run: function (st) { fx(st, { skill: 1, buzz: 2 }); return '「了解です」とすぐ直してくれた。怖くなかった。'; } },
-        { label: '諦める', hint: 'バズ-2', run: function (st) { fx(st, { buzz: -2 }); return '本番、声が埋もれた。言えばよかった。'; } }
+        { label: '白玉で乗り切る', hint: '演奏+1 / バズ-4', run: function (st) { fx(st, { skill: 1, buzz: -4, stamina: -4 }); return '白玉で通した。誰も気づいていない。たぶん。ボーカルは気づいていた。'; } },
+        { label: '思い切って止める', hint: 'バズ-8 / 演奏+2', run: function (st) { fx(st, { buzz: -8, skill: 2, stamina: -6 }); return '手を止めて、最初からやり直した。客は温かかった。人生で一番長い8秒だった。'; } }
       ]
     },
-    /* ---- スキャンダル ---- */
     {
-      id: 'scandal', emoji: '📸', title: '週刊誌から連絡', weight: 1, hidden: true,
-      body: '知らない番号から電話。「お二人の関係について、少しお話を」——心当たりが、ある。',
+      id: 'tech_jazz', emoji: '🎹', title: '「ジャズっぽく弾いて」', weight: 6, tag: 'tech', cond: function (st) { return true; },
+      body: 'ボーカルからLINE。「次の曲、ジャズっぽく弾いて」。締切は金曜。こちらの返事は、まだ見られていない。',
       choices: [
-        {
-          label: '正直に話して謝罪する', hint: 'ファン減 / ダメージ小', run: function (st) {
-            var sev = SCANDAL_SEV[st.talent.charm.rank] || 1;
-            st.scandals = (st.scandals || 0) + 1;
-            fx(st, { fans: -Math.round(st.fans * 0.05 * sev), buzz: -10, stamina: -8, money: -Math.round(20000 * sev) });
-            scandalCheck(st);
-            return '謝罪した。記事は小さく出た。ネットには、3日だけ残った。';
-          }
-        },
-        {
-          label: '無視して黙る', hint: '燃え広がる可能性', run: function (st) {
-            var sev = SCANDAL_SEV[st.talent.charm.rank] || 1;
-            st.scandals = (st.scandals || 0) + 1;
-            if (chance(st, 0.4)) {
-              fx(st, { fans: -Math.round(st.fans * 0.12 * sev), buzz: -25, stamina: -6, money: -Math.round(30000 * sev) });
-              scandalCheck(st);
-              return '無視したら、燃え広がった。引用リポストが止まらない。';
-            }
-            fx(st, { buzz: -6, stamina: -3 });
-            scandalCheck(st);
-            return '何事もなかった。世間は、意外と忙しい。';
-          }
-        },
-        {
-          label: '開き直ってネタにする', hint: '一発勝負', run: function (st) {
-            var sev = SCANDAL_SEV[st.talent.charm.rank] || 1;
-            st.scandals = (st.scandals || 0) + 1;
-            if (chance(st, 0.5)) { fx(st, { fansMul: 1.02, buzz: 12, stamina: -6 }); scandalCheck(st); return '「はい、そうです」と投稿した。なぜかウケた。キャラとして定着した。'; }
-            fx(st, { fans: -Math.round(st.fans * 0.18 * sev), buzz: -30, stamina: -10 });
-            scandalCheck(st);
-            return '開き直ったら、本当に燃えた。燃えすぎた。';
-          }
-        }
+        { label: '3日こもって練習する', hint: '体力-14 / 演奏+3', run: function (st) { fx(st, { stamina: -14, skill: 3, buzz: 2 }); return '金曜、間に合った。ボーカルは「天才かよ」と言った。たぶん本心。'; } },
+        { label: '白玉でごまかす', hint: '体力+2 / ファン-3', run: function (st) { fx(st, { stamina: 2, fans: -3, buzz: -4 }); return '本番、ボーカルが3回こちらを見た。合計3回。'; } }
+      ]
+    },
+
+    /* ---------- 女癖イベント（B/C/D: 誘惑と火種） ---------- */
+    {
+      id: 'dm_like', emoji: '💌', title: 'DM「今日のライブ、かっこよかったです♡」', weight: 10, kind: 'charm', tag: 'charm', cond: function (st) { return isBadCharm(st); },
+      body: 'ライブ翌朝。インスタのDMに、見覚えのないアイコンから「今日のライブ、かっこよかったです♡ よかったらお話ししたいです」。プロフィールには、猫とカフェの写真。',
+      choices: [
+        { label: '会っちゃう', hint: 'ファン+ / ゲージ+18', run: function (st) { fx(st, { fans: Math.max(4, Math.round(st.fans * 0.03)), heat: 18, money: -4000, stamina: -8, buzz: 4 }); return '会った。2時間話した。相手は「彼氏いる」と言った。なぜ言ったのかは、聞かなかった。'; } },
+        { label: '既読スルーして練習', hint: 'ゲージ-7 / 演奏+1', run: function (st) { fx(st, { heat: -7, skill: 1, stamina: -4 }); return '既読をつけて、通知を切って、スタジオへ向かった。えらい。'; } },
+        { label: '丁寧に返信だけ', hint: 'ファン+ / ゲージ+4', run: function (st) { fx(st, { fans: 2, heat: 4 }); return '「ありがとうございます！」とだけ返した。3分後、長文が来た。'; } }
+      ]
+    },
+    {
+      id: 'last_train', emoji: '🌃', title: '終電を逃した', weight: 8, kind: 'charm', tag: 'charm', cond: function (st) { return isBadCharm(st); },
+      body: '打ち上げが終わったのは0時20分。終電は0時12分。女子のファンが「私も終電逃しちゃって」と言い、こちらを見ている。',
+      choices: [
+        { label: 'タクシーで送る', hint: '-¥6,000 / ゲージ+14', run: function (st) { fx(st, { money: -6000, heat: 14, fans: 3, buzz: 3 }); return '家まで送った。車内では、ずっと音楽の話をしていた。手は、つないでいない。たぶん。'; } },
+        { label: '駅まで走らせる', hint: '体力-6 / ゲージ-5', run: function (st) { fx(st, { stamina: -6, heat: -5 }); return '「走れば間に合います！」と本気で言った。相手は少し笑って、走って行った。'; } },
+        { label: '始発まで語る', hint: '体力-16 / ゲージ+20 / ファン+', run: function (st) { fx(st, { stamina: -16, heat: 20, fans: 4, buzz: 5 }); return '朝5時までファミレスにいた。何も起きなかった。何も起きなかったことにしておく。'; } }
+      ]
+    },
+    {
+      id: 'nioa', emoji: '📱', title: '匂わせストーリー', weight: 7, kind: 'charm', tag: 'charm', cond: function (st) { return isBadCharm(st); },
+      body: 'こちらの部屋で撮った写真が、相手のストーリーに上がっている。写っているのは、こちらのキーボードと、こちらのカーテン。',
+      choices: [
+        { label: 'こっちも匂わせを上げる', hint: 'ファン+ / ゲージ+16', run: function (st) { fx(st, { fans: Math.max(3, Math.round(st.fans * 0.02)), heat: 16, buzz: 6 }); return 'お互いに匂わせた。フォロワーが察した。ファンが増えた。理由は誰も言わない。'; } },
+        { label: '消してと頼む', hint: 'ゲージ-6 / 気まずい', run: function (st) { fx(st, { heat: -6, buzz: -3 }); return '消してくれた。代わりに「じゃあ、こっちの写真も消して」と言われた。'; } }
+      ]
+    },
+    {
+      id: 'ex_front', emoji: '👠', title: '元カノが最前列にいる', weight: 6, kind: 'charm', tag: 'charm', cond: function (st) { return isBadCharm(st) && st.fans >= 100; },
+      body: '3曲目、客席の最前列に見覚えのある顔。元カノだ。しかも、こちらの曲を口ずさんでいる。',
+      choices: [
+        { label: '手を振る', hint: 'ゲージ+12 / バズ+', run: function (st) { fx(st, { heat: 12, fans: 6, buzz: 8 }); return '振った。返ってきたのは、小さな手のひら。MCの内容が、3秒飛んだ。'; } },
+        { label: '気づかないふり', hint: 'ゲージ-3 / 演奏+1', run: function (st) { fx(st, { heat: -3, skill: 1 }); return '最後まで目を合わせなかった。帰り、楽屋にLINEが来ていた。「よかったよ」。'; } }
+      ]
+    },
+    {
+      id: 'triangle', emoji: '💔', title: '対バン相手との三角関係', weight: 6, kind: 'charm', tag: 'charm', cond: function (st) { return isBadCharm(st) && st.fans >= 150; },
+      body: '対バンのボーカルと、こちらのドラムが、同じ人を好きらしい。当の本人は、こちらの物販に来て、Tシャツを買っていった。',
+      choices: [
+        { label: 'なんとなく遊ぶ', hint: 'ゲージ+20 / 波乱', run: function (st) { fx(st, { heat: 20, fans: 8, buzz: 10 }); if (chance(st, 0.4)) { fx(st, { buzz: -12, fans: -6 }); return '楽しかった。が、次の対バンで空気が凍った。ドラムは、ずっと俺を睨んでいた。'; } return '楽しかった。誰も傷ついていない。たぶん、たぶん。'; } },
+        { label: '距離を置く', hint: 'ゲージ-8 / 結束UP', run: function (st) { fx(st, { heat: -8, buzz: 5 }); return 'LINEを、あえて返さなかった。ドラムとは、そのあと缶ビールを2本飲んだ。'; } }
+      ]
+    },
+    {
+      id: 'fan_hand', emoji: '🤲', title: '「手つないでください」', weight: 6, kind: 'charm', tag: 'charm', cond: function (st) { return isBadCharm(st); },
+      body: '物販で、常連のファンに「記念に手、つないでください」と言われた。後ろには、Tシャツを買ったばかりの人が3人並んでいる。',
+      choices: [
+        { label: '応じる', hint: 'ファン+ / ゲージ+10', run: function (st) { fx(st, { fans: 5, heat: 10, buzz: 3 }); return '10秒だけ手をつないだ。後ろの3人が、少しだけ笑っていた。'; } },
+        { label: '丁寧に断る', hint: 'ゲージ-4 / ファン-1', run: function (st) { fx(st, { heat: -4, fans: -1 }); return '「ごめんね、そういうのは」と言った。相手は「ですよね」と笑ってくれた。'; } }
+      ]
+    },
+    {
+      id: 'after_room', emoji: '🚪', title: '打ち上げのあと、楽屋に2人', weight: 7, kind: 'charm', tag: 'charm', cond: function (st) { return isBadCharm(st); },
+      body: '打ち上げがお開きになり、楽屋に戻ると、片付けを手伝うと言ったファンが1人残っている。時計は1時40分。',
+      choices: [
+        { label: '少しだけ話す', hint: 'ゲージ+20 / ファン+', run: function (st) { fx(st, { heat: 20, fans: 4, buzz: 4, stamina: -6 }); return '「少しだけ」が2時間になった。朝、楽屋のソファで目が覚めた。何も起きていない。何も。'; } },
+        { label: '「気をつけて帰って」', hint: 'ゲージ-6 / 誠実', run: function (st) { fx(st, { heat: -6, buzz: 2 }); return 'タクシーが見えなくなるまで、楽屋口で手を振った。えらい。'; } }
+      ]
+    },
+    {
+      id: 'dm_all', emoji: '📨', title: 'DMが100件', weight: 6, kind: 'charm', tag: 'charm', cond: function (st) { return isBadCharm(st) && st.fans >= 200; },
+      body: 'ライブ後にSNSを開いたら、DMが100件。9割は「かっこよかったです」。1割は、目がハートの絵文字。',
+      choices: [
+        { label: '全部返す', hint: '体力-12 / ファン+ / ゲージ+8', run: function (st) { fx(st, { stamina: -12, fans: Math.max(6, Math.round(st.fans * 0.03)), heat: 8 }); return '朝4時まで返信した。指が痛い。何人かとは、話が弾んだ。'; } },
+        { label: 'テンプレで返す', hint: 'ファン+ / ゲージ+3', run: function (st) { fx(st, { fans: 3, heat: 3 }); return '「ありがとうございます！」をコピペした。40件目で、誰に送ったかわからなくなった。'; } },
+        { label: 'すべて無視', hint: 'ゲージ-3', run: function (st) { fx(st, { heat: -3, fans: -1 }); return '全部閉じた。心が、少しだけ静かになった。'; } }
+      ]
+    },
+    {
+      id: 'snack', emoji: '🥃', title: '対バン帰りのスナック', weight: 5, kind: 'charm', tag: 'charm', cond: function (st) { return isBadCharm(st) && st.fans >= 300; },
+      body: '対バンの打ち上げのあと、ベースが「ちょっとだけ」と言って、スナックの階段を上がり始めた。看板には「ママ」とだけ書いてある。',
+      choices: [
+        { label: 'ついていく', hint: '-¥8,000 / ゲージ+12', run: function (st) { fx(st, { money: -8000, heat: 12, stamina: -8, buzz: 6 }); return 'ママが「あんた、いい顔してるね」と言った。3時間後、なぜかカラオケを歌っていた。'; } },
+        { label: '帰る', hint: '体力+2', run: function (st) { fx(st, { stamina: 2 }); return '1人で帰った。コンビニでアイスを買った。正解。'; } }
+      ]
+    },
+    {
+      id: 'ex_line', emoji: '📞', title: '元カノから「ライブ行くわ」', weight: 5, kind: 'charm', tag: 'charm', cond: function (st) { return isBadCharm(st); }, once: true,
+      body: '元カノから1年ぶりのLINE。「次のライブ、行くわ。チケット2枚でいい？」——2枚。',
+      choices: [
+        { label: '2枚、取っておく', hint: 'ゲージ+10 / ファン+', run: function (st) { fx(st, { heat: 10, fans: 4, buzz: 4 }); return '当日、元カノは新しい彼氏を連れてきた。客席から「頑張れ」と聞こえた気がした。'; } },
+        { label: '「1枚しかない」と返す', hint: 'ゲージ-4', run: function (st) { fx(st, { heat: -4 }); return '「じゃあいいわ」で終わった。既読のあとに、3分だけ沈黙があった。'; } }
+      ]
+    },
+
+    /* ---------- 女癖イベント（S/A: 聖人すぎるコメディ） ---------- */
+    {
+      id: 'dm_soku', emoji: '⚡', title: 'DMを秒で既読スルーして練習', weight: 9, kind: 'charm', tag: 'charm', cond: function (st) { return isGoodCharm(st); },
+      body: 'ライブ翌朝、DMに「かっこよかったです♡」。返信を書こうとして、指が止まる。今日はスタジオの予約が11時からだ。',
+      choices: [
+        { label: '既読だけつけて練習へ', hint: '演奏+2 / 少し罪悪感', run: function (st) { fx(st, { skill: 2, stamina: -6, buzz: 3 }); return 'スタジオで2時間、メトロノームと向き合った。帰りに返信した。「ありがとうございます。また来てください」。以上。'; } },
+        { label: '丁寧に返信する', hint: 'ファン+ / 誠実', run: function (st) { fx(st, { fans: Math.max(2, Math.round(st.fans * 0.01)), stamina: -2, buzz: 2 }); return '「来てくれてありがとう！」と返した。相手は「また行きます！」とスタンプをくれた。それだけ。'; } }
+      ]
+    },
+    {
+      id: 'odeji', emoji: '🙇', title: '出待ちに丁寧にお辞儀して帰宅', weight: 8, kind: 'charm', tag: 'charm', cond: function (st) { return isGoodCharm(st); },
+      body: '楽屋口を出ると、出待ちのファンが5人。「お疲れさまでした！」の声に、こちらは深々とお辞儀をして、まっすぐ駅へ向かった。',
+      choices: [
+        { label: '一人ずつにお礼を言う', hint: 'ファン+ / 体力-4', run: function (st) { fx(st, { fans: Math.max(5, Math.round(st.fans * 0.03)), buzz: 7, stamina: -4 }); return '5人全員と目を見て話した。「丁寧すぎて逆に怖い」とSNSに書かれ、なぜか伸びた。'; } },
+        { label: 'お辞儀してダッシュで帰る', hint: '体力+1 / バズ+3', run: function (st) { fx(st, { stamina: 1, buzz: 3, fans: Math.max(2, Math.round(st.fans * 0.01)) }); return '終電に間に合った。ファンが「走り方が真面目」と動画を上げていた。'; } }
+      ]
+    },
+    {
+      id: 'love_consult', emoji: '🫂', title: 'メンバーの恋愛相談', weight: 8, kind: 'charm', tag: 'charm', cond: function (st) { return isGoodCharm(st); },
+      body: 'ドラムが「好きな人ができたんだけど、バンド優先って言ったほうがいいかな」と相談してきた。こちらは、恋愛のプロではない。たぶん。',
+      choices: [
+        { label: '朝まで聞く', hint: '体力-12 / 結束UP / バズ+', run: function (st) { fx(st, { stamina: -12, buzz: 12, fans: 2 }); return '「お前が幸せなら、それがバンドの音になる」と言った。ドラムは泣いた。次のライブ、キレが違った。'; } },
+        { label: '「知らん」と言う', hint: 'バズ-4', run: function (st) { fx(st, { buzz: -4 }); return '「知らん」は、たぶん正解ではない。ドラムは「ですよね」と言って、缶ビールを開けた。'; } }
+      ]
+    },
+    {
+      id: 'mysterious', emoji: '🌫️', title: '真面目すぎて「ミステリアス」とバズる', weight: 6, kind: 'charm', tag: 'charm', cond: function (st) { return isGoodCharm(st) && st.fans >= 100; },
+      body: 'ライブ後のMCで「今日はありがとうございました」と3回言っただけなのに、SNSで「あのバンド、一切媚びない。ミステリアス」と話題になっている。',
+      choices: [
+        { label: '何も言わずに放置', hint: 'ファン+ / バズ+', run: function (st) { fx(st, { fansMul: 1.05, buzz: 14 }); return '説明しなかった。ミステリアスなまま、次のライブの予約が埋まり始めた。'; } },
+        { label: '「媚びてます」と説明する', hint: 'ファン+ / 笑い', run: function (st) { fx(st, { fans: Math.max(3, Math.round(st.fans * 0.015)), buzz: 6 }); return '「めっちゃ媚びてます」と投稿した。ミステリアスは3時間で終わった。'; } }
+      ]
+    },
+    {
+      id: 'fan_photo', emoji: '📸', title: 'ファンとの写真、距離感がバグる', weight: 6, kind: 'charm', tag: 'charm', cond: function (st) { return isGoodCharm(st); },
+      body: '物販で「写真いいですか？」と言われた。こちらは、1メートル離れて、ピースもせず、まっすぐ立っている。',
+      choices: [
+        { label: 'そのまま撮る', hint: 'ファン+ / バズ+', run: function (st) { fx(st, { fans: Math.max(3, Math.round(st.fans * 0.02)), buzz: 5 }); return '「距離感www」と笑われた。その写真が、なぜか一番保存された。'; } },
+        { label: '肩を組む', hint: 'ファン+ / ゲージ+4', run: function (st) { fx(st, { fans: 3, heat: 4, buzz: 2 }); return '慣れないことをした。腕が、変な角度で固まっていた。'; } }
+      ]
+    },
+    {
+      id: 'reading_room', emoji: '📖', title: '楽屋で読書をしていたら引かれた', weight: 5, kind: 'charm', tag: 'charm', cond: function (st) { return isGoodCharm(st); },
+      body: '楽屋で音楽理論の本を読んでいたら、対バンの人に「え、本読むんだ」と言われた。その言い方には、少しだけ含みがある。',
+      choices: [
+        { label: '読み続ける', hint: '演奏+1.5 / バズ+3', run: function (st) { fx(st, { skill: 1.5, buzz: 3 }); return '「勉強しないと弾けないんで」と言った。場が3秒止まったあと、なぜか拍手が起きた。'; } },
+        { label: 'スマホに切り替える', hint: '体力+2', run: function (st) { fx(st, { stamina: 2 }); return 'スマホを開いた。見るものは、別に何もない。'; } }
+      ]
+    },
+    {
+      id: 'fan_letter', emoji: '✉️', title: 'ファンレターに返事', weight: 6, kind: 'charm', tag: 'charm', cond: function (st) { return true; },
+      body: '物販で、手紙をもらった。便箋3枚、びっしりと書いてある。最後の一文は「返事は要りません」。',
+      choices: [
+        { label: '全員に返事を書く', hint: '体力-8 / ファン+', run: function (st) { fx(st, { stamina: -8, fans: Math.max(5, Math.round(st.fans * 0.02)), buzz: 4 }); return '3枚読んで、1枚返した。次のライブで、その人は最前列にいた。'; } },
+        { label: '読んで、しまっておく', hint: '体力+2', run: function (st) { fx(st, { stamina: 2, fans: 1 }); return '引き出しにしまった。いつか、読み返す日のために。'; } }
+      ]
+    },
+    {
+      id: 'couple_account', emoji: '👥', title: '勝手にカップル扱いされる', weight: 4, kind: 'charm', tag: 'charm', cond: function (st) { return isBadCharm(st); },
+      body: 'こちらの名前で検索したら、知らないアカウントが「匂わせまとめ」を投稿している。載っているのは、先月のファミレスの写真だ。',
+      choices: [
+        { label: '否定する', hint: 'バズ+ / ゲージ-4', run: function (st) { fx(st, { buzz: 4, heat: -4 }); return '「そういうのはやってません」とストーリーに上げた。なぜかファンが2人増えた。'; } },
+        { label: '放置する', hint: 'ゲージ+6', run: function (st) { fx(st, { heat: 6 }); return '放置した。まとめは、翌週には3ページになっていた。'; } }
+      ]
+    },
+
+    /* ---------- 文春砲（ゲージMAXで強制） ---------- */
+    {
+      id: 'bunshun', emoji: '📰', title: '週刊誌から電話', weight: 1, hidden: true,
+      body: '知らない番号から電話。「お二人の関係について、少しお話を」——心当たりが、ある。切りたくても、番号はもう切れない。',
+      choices: [
+        { label: '正直に話して謝罪する', hint: 'ファン減 / ダメージ小', run: function (st) {
+          fx(st, { fansMul: 0.90, buzz: -12, stamina: -10, money: -30000, heat: -55 });
+          fx(st, { scandal: 1 });
+          return '正直に話した。記事は小さく出た。ネットには、3日だけ残った。';
+        } },
+        { label: '無視して黙る', hint: '燃え広がる可能性', run: function (st) {
+          fx(st, { heat: -30 });
+          fx(st, { scandal: 1 });
+          if (chance(st, 0.4)) { fx(st, { fansMul: 0.80, buzz: -25, stamina: -8, money: -45000 }); return '無視したら、燃え広がった。引用リポストが止まらない。'; }
+          fx(st, { buzz: -6 }); return '何事もなかった。世間は、意外と忙しい。';
+        } },
+        { label: '開き直ってネタにする', hint: '一発勝負', run: function (st) {
+          fx(st, { heat: -40 });
+          fx(st, { scandal: 1 });
+          if (chance(st, 0.5)) { fx(st, { fansMul: 1.04, buzz: 14, stamina: -6 }); return '「はい、そうです」と投稿した。なぜかウケた。キャラとして定着した。'; }
+          fx(st, { fansMul: 0.78, buzz: -30, stamina: -10 }); return '開き直ったら、本当に燃えた。燃えすぎた。';
+        } }
       ]
     }
   ];
 
-  /* ---------- ブレイクスルー（低確率・条件付き） ---------- */
+  /* ---------- ブレイクスルー ---------- */
 
   var BREAKS = [
     {
       id: 'viral', emoji: '🚀', title: 'TikTokでバズった', tag: 'BREAKTHROUGH',
-      body: '先週の動画が40万再生。通知が止まらない。DMには「どこで買えますか」。',
-      gate: function () { return true; },
-      p: function (st) { return 0.0016 + st.skill * 0.00002 + st.releases * 0.0003 + Math.min(st.fans / 25000, 1) * 0.0032; },
+      body: '先月の動画が40万再生。通知が止まらない。DMには「どこで買えますか」。ライブハウスからも連絡が来ている。',
+      gate: function (st) { return st.lastAction === 'sns'; },
+      p: function (st) { return 0.008 + Math.min(st.fans / 30000, 1) * 0.01; },
       choices: [
-        { label: '勢いで毎日投稿する', hint: '体力-20 / もっと伸ばす', run: function (st) { fx(st, { stamina: -20, buzz: 25, fansMul: 1.45 }); addFans(st, 5); return '1週間、毎日投稿した。指が痛い。フォロワーが倍になった。'; } },
-        { label: 'いつものペースを守る', hint: '体力そのまま / 伸びは控えめ', run: function (st) { fx(st, { fansMul: 1.22 }); addFans(st, 3); return '無理はしない。バズは波。波に乗りすぎると船が沈む。'; } }
+        { label: '勢いで毎日投稿する', hint: '体力-18 / もっと伸ばす', run: function (st) { fx(st, { stamina: -18, buzz: 25, fansMul: 1.45 }); addFans(st, 8); return '1ヶ月、毎日投稿した。指が痛い。フォロワーが倍になった。'; } },
+        { label: 'いつものペースを守る', hint: '体力そのまま / 伸びは控えめ', run: function (st) { fx(st, { fansMul: 1.22 }); addFans(st, 5); return '無理はしない。バズは波。波に乗りすぎると船が沈む。'; } }
       ]
     },
     {
       id: 'editorial', emoji: '🎼', title: '公式プレイリスト入り', tag: 'BREAKTHROUGH',
-      body: '大手プレイリストの「深夜のドライブ」枠に追加された。あなたの曲は48位。',
+      body: '大手プレイリストの「深夜のドライブ」枠に追加された。あなたの曲は48位。上には、知らない俳優の曲。',
       gate: function (st) { return st.releases >= 1; },
-      p: function (st) { return 0.0016 + st.releases * 0.0004 + st.skill * 0.00001; },
+      p: function (st) { return 0.008 + st.releases * 0.002 + st.skill * 0.00005; },
       choices: [
         { label: 'SNSで全力拡散', hint: '配信収入アップ / 体力-4', run: function (st) { fx(st, { passiveMult: 1.35, fansMul: 1.12, stamina: -4, buzz: 8 }); return 'ストーリーで7回投稿した。友人が「しつこい」と言った。効果はあった。'; } },
         { label: '静かに見守る', hint: '配信収入アップ', run: function (st) { fx(st, { passiveMult: 1.2, fansMul: 1.07 }); return '何もしなかった。数字だけが静かに増えていく。'; } }
@@ -1658,35 +1890,33 @@ h1.title-logo span{
     },
     {
       id: 'festival', emoji: '🎪', title: 'フェス出演オファー', tag: 'BREAKTHROUGH',
-      body: '夏フェスの第3ステージに空きが出た。出演料は実費のみ、と書いてある。',
+      body: '夏フェスの第3ステージに空きが出た。出演料は実費のみ、と書いてある。それでも、出たい。',
       gate: function (st) { return st.fans >= 2000; },
-      p: function (st) { return 0.0012 + Math.min(st.fans / 20000, 1) * 0.0035; },
+      p: function (st) { return 0.006 + Math.min(st.fans / 20000, 1) * 0.012; },
       choices: [
         { label: '出る', hint: '+¥50,000 / ファン大幅増', run: function (st) { fx(st, { money: 50000, stamina: -20, buzz: 30, fansMul: 1.28 }); return '昼過ぎのステージ。知らない人が200人くらい見ていた。最高だった。'; } },
         { label: '日程がきついので断る', hint: 'バズ-5', run: function (st) { fx(st, { buzz: -5 }); return '断った。半年後、その枠に出たバンドが売れていた。'; } }
       ]
     },
     {
-      id: 'label', emoji: '📜', title: 'レーベルから連絡', tag: 'BREAKTHROUGH',
+      id: 'label', emoji: '📜', title: 'レーベルから連絡', tag: 'BREAKTHROUGH', repeat: true,
       body: 'インディーズレーベルのA&Rが「一度話しませんか」とDMをくれた。条件は、まだ何も書いていない。',
-      gate: function (st) { return st.fans >= 8000 && st.skill >= 55 && st.releases >= 4 && !st.label; },
-      p: function (st) { return 0.0010 + Math.min(st.fans / 20000, 1) * 0.0038; },
+      gate: function (st) { return st.fans >= 6000 && st.skill >= 52 && st.releases >= 3 && !st.label; },
+      p: function (st) { return 0.10 + Math.min(st.fans / 25000, 1) * 0.10; },
       choices: [
-        {
-          label: '契約する', hint: '契約金+ / 武道館への道が開く', run: function (st) {
-            st.label = true;
-            fx(st, { money: 600000, fansMul: 1.25, buzz: 20, passiveMult: 1.8 });
-            return '契約した。契約金60万円。スタッフが3人増えた。もう、ひとりじゃない。';
-          }
-        },
+        { label: '契約する', hint: '契約金+ / 武道館への道が開く', run: function (st) {
+          st.label = true;
+          fx(st, { money: 600000, fansMul: 1.22, buzz: 20, passiveMult: 1.8 });
+          return '契約した。契約金60万円。スタッフが3人増えた。武道館への扉が、物理的に開いた。';
+        } },
         { label: 'もう少し自分たちでやる', hint: 'ファン+5% / バズ+10', run: function (st) { fx(st, { fansMul: 1.05, buzz: 10 }); addFans(st, 3); return '「もう少し自分たちでやってみたいんです」と言った。担当者は「連絡待ってます」と笑った。'; } }
       ]
     },
     {
       id: 'tieup', emoji: '📺', title: 'タイアップの話', tag: 'BREAKTHROUGH',
-      body: '深夜アニメのエンディングに使いたい、と連絡が来た。',
-      gate: function (st) { return st.fans >= 12000; },
-      p: function (st) { return 0.0012 + Math.min(st.fans / 20000, 1) * 0.002; },
+      body: '深夜アニメのエンディングに使いたい、と連絡が来た。条件は、来月までに音源を1曲。',
+      gate: function (st) { return st.fans >= 10000; },
+      p: function (st) { return 0.006 + Math.min(st.fans / 25000, 1) * 0.008; },
       choices: [
         { label: '受ける', hint: '+¥250,000 / 認知アップ', run: function (st) { fx(st, { money: 250000, stamina: -8, buzz: 25, fansMul: 1.1, passiveMult: 1.2 }); return 'OAの夜、TLがざわついた。「あの曲だ」と言われた。'; } },
         { label: '世界観が合わないので断る', hint: 'バズ+3', run: function (st) { fx(st, { buzz: 3 }); return '断った。あとで少しだけ後悔した。少しだけ。'; } }
@@ -1701,50 +1931,39 @@ h1.title-logo span{
   }
 
   function scandalCheck(st) {
-    if ((st.scandals || 0) >= 4 && st.status === 'playing') {
+    if ((st.scandals || 0) >= 3 && st.status === 'playing') {
       st.status = 'gameover';
       st.endReason = 'breakup';
-      log(st, '💀 4度目のスキャンダルで、メンバーが抜けた。バンドは解散した。', 'bad', '');
+      log(st, '💀 3度目のスキャンダルで、メンバーが抜けた。バンドは解散した。', 'bad', '');
     }
   }
 
-  function rollScandal(st) {
-    var base = SCANDAL_BASE[st.talent.charm.rank] || 0;
-    if (!base) return false;
-    var exposure = 0.25 + Math.min(st.fans / 3000, 1) * 0.75;
-    if (!chance(st, base * exposure)) return false;
-    st.pendingEvent = { id: 'scandal', kind: 'event' };
-    return true;
-  }
+  /* ---------- イベント抽選 ---------- */
 
-  function rollAwkward(st) {
-    if (st.justPlayedTier === null || st.justPlayedTier === undefined) return false;
-    if (st.justPlayedTier < 1) return false;
-    if (st.justPlayedPlays > 1) return false;
-    if (!chance(st, 0.62)) return false;
-    var pool = [];
-    for (var i = 0; i < EVENTS.length; i++) if (EVENTS[i].hidden && EVENTS[i].id.indexOf('aw_') === 0) pool.push(EVENTS[i]);
-    var e = pick(st, pool);
-    st.pendingEvent = { id: e.id, kind: 'event' };
-    return true;
-  }
-
-  function rollWeekEvent(st) {
-    if (rollScandal(st)) return;
-    if (rollAwkward(st)) return;
-    if (rollBreakthrough(st)) return;
-    if (!chance(st, BAL.eventChance)) return;
-    var pool = [];
-    for (var i = 0; i < EVENTS.length; i++) {
-      var e = EVENTS[i];
-      if (e.hidden) continue;
-      if (e.once && st.seen[e.id]) continue;
-      if (e.cond && !e.cond(st)) continue;
-      for (var w = 0; w < (e.weight || 5); w++) pool.push(e);
+  function pickWeighted(st, pool) {
+    var total = 0, i;
+    for (i = 0; i < pool.length; i++) total += (pool[i].weight || 5);
+    var x = rnd(st) * total;
+    for (i = 0; i < pool.length; i++) {
+      x -= (pool[i].weight || 5);
+      if (x <= 0) return pool[i];
     }
-    if (!pool.length) return;
-    var e2 = pick(st, pool);
-    st.pendingEvent = { id: e2.id, kind: 'event' };
+    return pool[pool.length - 1];
+  }
+
+  function eligible(st, e) {
+    if (e.hidden) return false;
+    if (e.once && st.seen[e.id]) return false;
+    if (e.id === st.lastEventId) return false;
+    if (e.cond && !e.cond(st)) return false;
+    return true;
+  }
+
+  function charmChance(st) {
+    var r = st.talent.charm.rank;
+    var base = { S: 0.30, A: 0.32, B: 0.38, C: 0.44, D: 0.50 }[r];
+    if (st.heat > 65) base += 0.06;
+    return base;
   }
 
   function rollBreakthrough(st) {
@@ -1752,12 +1971,102 @@ h1.title-logo span{
     for (var i = 0; i < BREAKS.length; i++) {
       var b = BREAKS[i];
       if (b.gate && !b.gate(st)) continue;
+      if (!b.repeat && st.seen[b.id]) continue;
       if (chance(st, b.p(st))) hits.push(b);
     }
     if (!hits.length) return false;
     var chosen = hits[Math.floor(rnd(st) * hits.length)];
     st.pendingEvent = { id: chosen.id, kind: 'break' };
+    st.meta.events++;
     return true;
+  }
+
+  function rollMonthEvent(st) {
+    var m = st.meta;
+
+    /* ゲージMAX → 文春砲 */
+    if (st.heat >= 100) {
+      st.pendingEvent = { id: 'bunshun', kind: 'event' };
+      m.events++; m.scandalEvents = (m.scandalEvents || 0) + 1;
+      return;
+    }
+    /* ゲージが高いと、いつ漏れてもおかしくない */
+    if (st.heat >= 75 && chance(st, (st.heat - 70) / 90)) {
+      st.pendingEvent = { id: 'bunshun', kind: 'event' };
+      m.events++; m.scandalEvents = (m.scandalEvents || 0) + 1;
+      return;
+    }
+
+    if (rollBreakthrough(st)) return;
+
+    /* 女癖 */
+    if (chance(st, charmChance(st))) {
+      var cp = [];
+      for (var i = 0; i < EVENTS.length; i++) {
+        var e = EVENTS[i];
+        if (e.kind !== 'charm') continue;
+        if (!eligible(st, e)) continue;
+        cp.push(e);
+      }
+      if (cp.length) {
+        var ce = pickWeighted(st, cp);
+        st.pendingEvent = { id: ce.id, kind: 'event' };
+        m.events++; m.charm++;
+        return;
+      }
+    }
+
+    /* ふつうのイベント */
+    if (chance(st, BAL.eventChance)) {
+      var np = [];
+      for (var j = 0; j < EVENTS.length; j++) {
+        var ne = EVENTS[j];
+        if (ne.kind === 'charm') continue;
+        if (!eligible(st, ne)) continue;
+        np.push(ne);
+      }
+      if (np.length) {
+        var pe = pickWeighted(st, np);
+        st.pendingEvent = { id: pe.id, kind: 'event' };
+        m.events++;
+        return;
+      }
+    }
+
+    /* 日常の会話（タップ不要） */
+    if (chance(st, BAL.banterChance)) addBanter(st);
+  }
+
+  var BANTER = [
+    { i: '💬', t: 'ベース「俺、今日コード3つ覚えた」→ 全員が拍手した。' },
+    { i: '💬', t: 'ドラム「スタジオ代、今月は小遣いから出した」→ 誰も返事をしなかった。' },
+    { i: '💬', t: 'ボーカル「次の曲のタイトル、『家賃』でどう？」→ 3秒、全員が黙った。' },
+    { i: '💬', t: 'ギター「就活のエントリーシート、印刷した」→ その話題は、そこで終わった。' },
+    { i: '💬', t: '楽屋の自販機が¥10値上げ。店長に言ったら、¥20値上げされた。' },
+    { i: '💬', t: '対バンの子に「機材車乗せて」と言われ、乗せたら自分たちの機材が入らなくなった。' },
+    { i: '💬', t: 'リハ中、ドラムが「今の、俺のせいじゃない」と5回言った。' },
+    { i: '💬', t: 'セットリストを書いた紙を家に忘れた。全員が家に忘れていた。' },
+    { i: '💬', t: '物販で「お釣りがない」と言ったら、客が「じゃあいいです」と言った。' },
+    { i: '💬', t: 'LINEグループ名が「残響とカレー(仮)」のまま、もうすぐ2年。' },
+    { i: '💬', t: 'スタジオの予約を1時間間違えて、1時間だけ無言で帰った。' },
+    { i: '💬', t: 'ボーカルが「俺、今日声出てない？」と3回聞いてきた。出ていなかった。' },
+    { i: '💬', t: 'ベースが「この曲、4拍目が早い」と言い、全員で30分話し合った。結論は出なかった。' },
+    { i: '💬', t: '楽屋の鏡に「次は武道館」と書いてあった。前のバンドの落書きだ。' },
+    { i: '💬', t: 'ドラムがスティックを忘れた。箸で叩いて、意外といけた。' },
+    { i: '💬', t: '物販の売上を数えたら¥1,200だった。Tシャツ1枚と、チェキ1枚。' },
+    { i: '💬', t: 'ギターが「今日、音が良い気がする」と言った。全員が「毎回言ってる」と返した。' },
+    { i: '💬', t: 'SNSのフォロワーが1人減った。誰かは、わからない。ずっと考えている。' },
+    { i: '💬', t: 'ボーカルが急に「俺たち、何のためにやってるんだっけ」と言った。全員が弁当を食べ続けた。' },
+    { i: '💬', t: '対バンの打ち上げに混ざったら、こちらの出番の話をされていた。悪口ではなさそうだった。' },
+    { i: '💬', t: '機材車の助手席に、誰のかわからないTシャツが挟まっている。' },
+    { i: '🎧', t: 'Spotifyの月間リスナー、18人。先月は19人だった。' }
+  ];
+
+  function addBanter(st) {
+    var b = pick(st, BANTER);
+    log(st, b.t, 'banter', b.i);
+    st.meta.banter++;
+    if (chance(st, 0.3)) st.buzz = clamp(st.buzz + 1, 0, 100);
   }
 
   function resolveEvent(st, idx) {
@@ -1770,15 +2079,24 @@ h1.title-logo span{
     try { text = ch.run(st) || ''; } catch (err) { text = '……何かが起きた。'; }
     var deltas = diff(before, snap(st));
     st.seen[def.id] = true;
+    st.lastEventId = def.id;
     st.pendingEvent = null;
+    st.meta.charmChoices += def.kind === 'charm' ? 1 : 0;
     checkVenue(st);
     recomputePassive(st);
-    log(st, (def.emoji || '❓') + ' <b>' + esc(def.title) + '</b> — ' + esc(ch.label), 'evt', '');
+
+    var tag = triggerTag(def, st);
+    if (tag) {
+      st.meta.tags++;
+      log(st, '<b>[' + esc(tag) + ']</b> ' + (def.emoji || '❓') + ' ' + esc(def.title) + ' — ' + esc(ch.label), 'evt', '');
+    } else {
+      log(st, (def.emoji || '❓') + ' <b>' + esc(def.title) + '</b> — ' + esc(ch.label), 'evt', '');
+    }
     log(st, text, 'evt', '');
-    return { ok: true, text: text, deltas: deltas, def: def, choice: ch };
+    return { ok: true, text: text, deltas: deltas, def: def, choice: ch, tag: tag };
   }
 
-  /* ================= 週の締め ================= */
+  /* ================= 月末の締め ================= */
 
   function payMonth(st) {
     var items = fixedItems(st), total = 0, i;
@@ -1790,7 +2108,7 @@ h1.title-logo span{
       st.lifetime.streams += streams;
       if (st.yearStats) st.yearStats.streams += streams;
     }
-    st.lastMonth = { items: items, total: total, streams: streams, year: st.year, week: st.week };
+    st.lastMonth = { items: items, total: total, streams: streams, year: st.year, month: st.month };
     log(st, '🏠 固定費 −<b>' + yen(total) + '</b>（家賃・機材ローン・サブスク・活動費）', 'bad', '');
     if (streams > 0) log(st, '🎧 配信収入 +<b>' + yen(streams) + '</b>', 'good', '');
     if (st.money < 0) {
@@ -1801,26 +2119,37 @@ h1.title-logo span{
   }
 
   function collapse(st) {
-    addMoney(st, -12000);
+    addMoney(st, -BAL.collapseCost);
     st.stamina = 45;
     st.buzz = clamp(st.buzz - 10, 0, 100);
-    log(st, '🚑 倒れた。救急車。検査代 <b>-¥12,000</b>。しばらく安静。', 'bad', '');
+    log(st, '🚑 倒れた。救急車。検査代 <b>' + yen(-BAL.collapseCost) + '</b>。しばらく安静。', 'bad', '');
   }
 
-  function finishWeek(st) {
+  function heatTick(st) {
+    var r = st.talent.charm.rank;
+    var decay = { S: 8, A: 6, B: 3, C: 1.5, D: 0 }[r];
+    var fame = Math.min(3, st.fans / 8000);
+    var drift = { S: 0, A: 0, B: 0.5, C: 1.8, D: 3.2 }[r];
+    if (r === 'C' || r === 'D') drift += fame;
+    else if (r === 'B') drift += fame * 0.5;
+    st.heat = clamp(st.heat + drift - decay, 0, 100);
+    if (r === 'D' && st.heat >= 70 && chance(st, 0.25)) {
+      log(st, '🕯️ 知らない番号から着信が増えている気がする。', 'bad', '');
+    }
+  }
+
+  function finishMonth(st) {
     if (st.status !== 'playing') return { monthly: false };
-    st.week += 1;
-    st.totalWeeks += 1;
-    var regen = BAL.weekRegen + (PER_REGEN[st.talent.personality.rank] || 0);
-    st.stamina = clamp(st.stamina + regen, 0, 100);
-    st.buzz = clamp(st.buzz - (st.buzz > 55 ? 3 : 1), 0, 100);
+    st.turn += 1;
+    st.meta.turns = st.turn;
 
+    var regen = BAL.regenBase + (PER_REGEN[st.talent.personality.rank] || 0);
     if (st.stamina <= 0) collapse(st);
+    else st.stamina = clamp(st.stamina + regen, 0, 100);
+    st.buzz = clamp(st.buzz - (st.buzz > 55 ? 3 : 1.5), 0, 100);
+    heatTick(st);
 
-    var monthly = (st.totalWeeks % 4 === 0);
-    var payInfo = null;
-    if (monthly) payInfo = payMonth(st);
-
+    var payInfo = payMonth(st);
     recomputePassive(st);
 
     st.justPlayedTier = null;
@@ -1830,20 +2159,27 @@ h1.title-logo span{
       st.status = 'gameover';
       st.endReason = 'debt';
       log(st, '💀 借金が限界を超えた。活動休止。', 'bad', '');
-      return { monthly: monthly, payInfo: payInfo };
+      return { monthly: true, payInfo: payInfo };
     }
 
-    if (st.week > 52) {
-      st.week = 52;
-      st.status = 'yearEnd';
-      log(st, '🎬 ' + st.year + '年目、終了。', 'sys', '');
+    st.month += 1;
+    if (st.month > 12) {
+      st.month = 12;
+      if (st.turn >= MAX_TURNS) {
+        st.status = 'gameover';
+        st.endReason = 'timeup';
+        log(st, '🎬 5年目の3月。区切りが、来た。', 'sys', '');
+      } else {
+        st.status = 'yearEnd';
+        log(st, '🎬 ' + st.year + '年目、終了。', 'sys', '');
+      }
     }
-    return { monthly: monthly, payInfo: payInfo };
+    return { monthly: true, payInfo: payInfo };
   }
 
   function nextYear(st) {
     st.year += 1;
-    st.week = 1;
+    st.month = 1;
     st.status = 'playing';
     st.yearStats = freshYearStats(st);
     log(st, '🎬 ' + st.year + '年目スタート。家賃は、待ってくれない。', 'sys', '');
@@ -1859,8 +2195,8 @@ h1.title-logo span{
   /* ================= 評価 ================= */
 
   function scoreOf(st) {
-    var s = st.fans * 8 + st.skill * 900 + st.releases * 25000 + st.lifetime.liveSold * 40 +
-      st.venue * 80000 + st.totalWeeks * 150 + Math.max(0, st.money) * 0.4;
+    var s = st.fans * 8 + st.skill * 900 + st.releases * 25000 + st.lifetime.liveSold * 30 +
+      st.venue * 80000 + st.turn * 2000 + Math.min(2000000, Math.max(0, st.money)) * 0.3;
     if (st.label) s += 400000;
     if (st.status === 'budokan') s += 3000000;
     return Math.round(s);
@@ -1898,7 +2234,7 @@ h1.title-logo span{
       talent: talentLine(st),
       talentLabel: st.talent.label,
       year: st.year,
-      weekLabel: weekLabel(st.week),
+      monthLabel: monthLabel(st),
       fans: st.fans,
       venue: VENUES[st.venue].name,
       venueEmoji: VENUES[st.venue].emoji,
@@ -1910,12 +2246,14 @@ h1.title-logo span{
       bestSold: st.lifetime.bestSold,
       label: st.label,
       scandals: st.scandals || 0,
+      heat: Math.round(st.heat),
       title: titleFor(st),
       score: scoreOf(st),
       status: st.status,
       endReason: st.endReason,
       passive: st.passive,
-      weeks: st.totalWeeks
+      months: st.turn,
+      meta: st.meta
     };
   }
 
@@ -1935,6 +2273,8 @@ h1.title-logo span{
       if (!o.talent) o.talent = rollTalent(12345);
       if (!o.venuePlays) o.venuePlays = [0, 0, 0, 0, 0, 0];
       if (o.scandals === undefined) o.scandals = 0;
+      if (o.heat === undefined) o.heat = 0;
+      if (!o.meta) o.meta = { turns: 0, events: 0, charm: 0, banter: 0, charmChoices: 0, scandals: 0, tags: 0 };
       if (!o.yearStats) o.yearStats = freshYearStats(o);
       return o;
     } catch (e) { return null; }
@@ -1962,7 +2302,7 @@ h1.title-logo span{
     actionMeta: actionMeta,
     canAct: canAct,
     resolveEvent: resolveEvent,
-    finishWeek: finishWeek,
+    finishMonth: finishMonth,
     nextYear: nextYear,
     retire: retire,
     summary: summary,
@@ -1972,7 +2312,7 @@ h1.title-logo span{
     rollTalent: rollTalent,
     fixedItems: fixedItems,
     fixedTotal: fixedTotal,
-    weekLabel: weekLabel,
+    monthLabel: monthLabel,
     yen: yen,
     comma: comma,
     save: save,
@@ -1991,278 +2331,280 @@ h1.title-logo span{
     BREAKS: BREAKS,
     TALENTS: TALENTS,
     TALENT_FX: TALENT_FX,
-    TRAITS: TRAITS
+    TRAITS: TRAITS,
+    MAX_TURNS: MAX_TURNS,
+    TOTAL_YEARS: TOTAL_YEARS
   };
 
   /* ================= 箱のイラスト（SVG） ================= */
 
   function stageSvg(tier, fans) {
-    var pal = [
-      { a: '#122040', b: '#05070f', glow: '#4d7cff' },
-      { a: '#241016', b: '#070609', glow: '#ff6a5c' },
-      { a: '#220f2a', b: '#08060d', glow: '#ff2e88' },
-      { a: '#1b1230', b: '#07060d', glow: '#a78bfa' },
-      { a: '#0d1738', b: '#05060f', glow: '#2ee6ff' },
-      { a: '#1d1438', b: '#06040f', glow: '#ffd166' }
-    ][tier];
+      var pal = [
+        { a: '#122040', b: '#05070f', glow: '#4d7cff' },
+        { a: '#241016', b: '#070609', glow: '#ff6a5c' },
+        { a: '#220f2a', b: '#08060d', glow: '#ff2e88' },
+        { a: '#1b1230', b: '#07060d', glow: '#a78bfa' },
+        { a: '#0d1738', b: '#05060f', glow: '#2ee6ff' },
+        { a: '#1d1438', b: '#06040f', glow: '#ffd166' }
+      ][tier];
 
-    var s = '<svg viewBox="0 0 400 110" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">';
-    s += '<defs>' +
-      '<linearGradient id="wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + pal.a + '"/><stop offset=".7" stop-color="' + pal.b + '"/><stop offset="1" stop-color="#05050a"/></linearGradient>' +
-      '<radialGradient id="glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="' + pal.glow + '" stop-opacity=".5"/><stop offset="1" stop-color="' + pal.glow + '" stop-opacity="0"/></radialGradient>' +
-      '<linearGradient id="beam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + pal.glow + '" stop-opacity=".5"/><stop offset="1" stop-color="' + pal.glow + '" stop-opacity="0"/></linearGradient>' +
-      '<linearGradient id="floor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + pal.glow + '" stop-opacity=".30"/><stop offset=".55" stop-color="#1a0f1a"/><stop offset="1" stop-color="#0b0710"/></linearGradient>' +
-      '</defs>';
-    s += '<rect width="400" height="110" fill="url(#wall)"/>';
+      var s = '<svg viewBox="0 0 400 110" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">';
+      s += '<defs>' +
+        '<linearGradient id="wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + pal.a + '"/><stop offset=".7" stop-color="' + pal.b + '"/><stop offset="1" stop-color="#05050a"/></linearGradient>' +
+        '<radialGradient id="glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="' + pal.glow + '" stop-opacity=".5"/><stop offset="1" stop-color="' + pal.glow + '" stop-opacity="0"/></radialGradient>' +
+        '<linearGradient id="beam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + pal.glow + '" stop-opacity=".5"/><stop offset="1" stop-color="' + pal.glow + '" stop-opacity="0"/></linearGradient>' +
+        '<linearGradient id="floor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + pal.glow + '" stop-opacity=".30"/><stop offset=".55" stop-color="#1a0f1a"/><stop offset="1" stop-color="#0b0710"/></linearGradient>' +
+        '</defs>';
+      s += '<rect width="400" height="110" fill="url(#wall)"/>';
 
-    /* ============ 路上（Tier 0） ============ */
-    if (tier === 0) {
-      s += '<g fill="#0b1329" opacity=".95">' +
-        '<rect x="-6" y="38" width="64" height="48"/><rect x="56" y="24" width="46" height="62"/>' +
-        '<rect x="286" y="32" width="72" height="54"/><rect x="354" y="46" width="52" height="40"/></g>';
-      for (var w = 0; w < 18; w++) {
-        var wx = 4 + (w % 6) * 9 + (w >= 6 ? 54 : 0) + (w >= 12 ? 232 : 0);
-        var wy = 46 + Math.floor((w % 12) / 6) * 10;
-        s += '<rect x="' + wx + '" y="' + wy + '" width="3.2" height="4.2" fill="#ffd166" opacity="' + (0.10 + (w % 4) * 0.05) + '"/>';
-      }
-      s += '<circle cx="336" cy="14" r="6.5" fill="#dbe7ff" opacity=".30"/>';
-      s += '<rect y="84" width="400" height="26" fill="#070910"/>';
-      s += '<rect x="46" y="26" width="2" height="58" fill="#2a3450"/>' +
-        '<circle cx="47" cy="24" r="4" fill="#ffe9a8" opacity=".95"/>' +
-        '<ellipse cx="47" cy="84" rx="30" ry="8" fill="url(#glow)" opacity=".5"/>';
-      /* 機材 */
-      s += '<rect x="166" y="64" width="32" height="20" rx="2" fill="#20202e" stroke="#3a3a55"/>' +
-        '<circle cx="182" cy="74" r="6" fill="#2e2e42"/>';
-      s += '<rect x="216" y="48" width="1.8" height="36" fill="#4a4a62"/>' +
-        '<circle cx="216.9" cy="46" r="2.8" fill="#7a7a95"/>';
-      s += '<rect x="118" y="82" width="46" height="4" rx="2" fill="#1a1a28"/>';
-      s += '<rect x="252" y="74" width="28" height="10" rx="2" fill="#2a2214" stroke="#7a6334"/>' +
-        '<circle cx="259" cy="79" r="1.7" fill="#ffd166"/><circle cx="266" cy="78" r="1.5" fill="#ffd166"/>';
-    }
-
-    /* ============ ライブハウス（Tier 1-4） ============ */
-    if (tier >= 1 && tier <= 4) {
-      /* 低い天井のパイプ */
-      if (tier <= 2) {
-        for (var p2 = 0; p2 < 2; p2++) {
-          s += '<rect x="0" y="' + (26 + p2 * 5) + '" width="400" height="1.8" fill="#33334a" opacity=".85"/>';
+      /* ============ 路上（Tier 0） ============ */
+      if (tier === 0) {
+        s += '<g fill="#0b1329" opacity=".95">' +
+          '<rect x="-6" y="38" width="64" height="48"/><rect x="56" y="24" width="46" height="62"/>' +
+          '<rect x="286" y="32" width="72" height="54"/><rect x="354" y="46" width="52" height="40"/></g>';
+        for (var w = 0; w < 18; w++) {
+          var wx = 4 + (w % 6) * 9 + (w >= 6 ? 54 : 0) + (w >= 12 ? 232 : 0);
+          var wy = 46 + Math.floor((w % 12) / 6) * 10;
+          s += '<rect x="' + wx + '" y="' + wy + '" width="3.2" height="4.2" fill="#ffd166" opacity="' + (0.10 + (w % 4) * 0.05) + '"/>';
         }
-        for (var q2 = 0; q2 < 8; q2++) {
-          s += '<rect x="' + (20 + q2 * 52) + '" y="24" width="1.8" height="12" fill="#2a2a3a"/>';
-        }
+        s += '<circle cx="336" cy="14" r="6.5" fill="#dbe7ff" opacity=".30"/>';
+        s += '<rect y="84" width="400" height="26" fill="#070910"/>';
+        s += '<rect x="46" y="26" width="2" height="58" fill="#2a3450"/>' +
+          '<circle cx="47" cy="24" r="4" fill="#ffe9a8" opacity=".95"/>' +
+          '<ellipse cx="47" cy="84" rx="30" ry="8" fill="url(#glow)" opacity=".5"/>';
+        /* 機材 */
+        s += '<rect x="166" y="64" width="32" height="20" rx="2" fill="#20202e" stroke="#3a3a55"/>' +
+          '<circle cx="182" cy="74" r="6" fill="#2e2e42"/>';
+        s += '<rect x="216" y="48" width="1.8" height="36" fill="#4a4a62"/>' +
+          '<circle cx="216.9" cy="46" r="2.8" fill="#7a7a95"/>';
+        s += '<rect x="118" y="82" width="46" height="4" rx="2" fill="#1a1a28"/>';
+        s += '<rect x="252" y="74" width="28" height="10" rx="2" fill="#2a2214" stroke="#7a6334"/>' +
+          '<circle cx="259" cy="79" r="1.7" fill="#ffd166"/><circle cx="266" cy="78" r="1.5" fill="#ffd166"/>';
       }
-      /* ステージ背後のLED */
-      if (tier >= 3) {
-        s += '<rect x="116" y="34" width="168" height="30" rx="3" fill="#0a0a15" stroke="#35354e"/>';
-        for (var e = 0; e < 8; e++) {
-          s += '<rect x="' + (123 + e * 19.5) + '" y="' + (52 - (e % 4) * 4) + '" width="12" height="' + (9 + (e % 4) * 4) + '" fill="' + pal.glow + '" opacity=".30"/>';
-        }
-      }
-      /* トラスと照明 */
-      if (tier >= 2) {
-        s += '<rect x="14" y="26" width="372" height="3" rx="1.5" fill="#2c2c40"/>';
-        var lamps = tier === 2 ? 4 : 6;
-        for (var L = 0; L < lamps; L++) {
-          var lx = 46 + L * (308 / (lamps - 1));
-          s += '<rect x="' + (lx - 3.5) + '" y="28" width="7" height="4" rx="1" fill="#1a1a24"/>';
-          s += '<circle cx="' + lx + '" cy="34" r="3" fill="' + (L % 2 ? '#ff2e88' : '#2ee6ff') + '"/>';
-          s += '<polygon class="beam" style="animation-delay:-' + (L * 0.6).toFixed(1) + 's" points="' +
-            (lx - 1.5) + ',34 ' + (lx + 1.5) + ',34 ' + (lx + 13) + ',80 ' + (lx - 13) + ',80" fill="url(#beam)" opacity=".5"/>';
-        }
-      }
-      /* ステージ背後の光 */
-      s += '<ellipse cx="200" cy="64" rx="150" ry="20" fill="url(#glow)" opacity=".30"/>';
-      /* 客席の背後の光 */
-      s += '<ellipse cx="200" cy="96" rx="205" ry="20" fill="url(#glow)" opacity=".38"/>';
-      /* ステージ */
-      s += '<rect x="20" y="80" width="360" height="5" rx="2" fill="#4a4a68"/>';
-      s += '<rect x="20" y="85" width="360" height="3" fill="#0d0d18"/>';
-      s += '<rect x="20" y="86" width="360" height="1.4" fill="' + pal.glow + '" opacity=".55"/>';
-      s += '<rect y="86" width="400" height="24" fill="url(#floor)"/>';
-      /* ドラム */
-      if (tier >= 2) {
-        s += '<circle cx="146" cy="66" r="12" fill="#1b1b28" stroke="#55557a"/>' +
-          '<circle cx="146" cy="66" r="5.5" fill="#101019"/>' +
-          '<rect x="137" y="76" width="18" height="4" fill="#15151f"/>';
-      }
-      /* アンプ */
-      s += '<rect x="70" y="58" width="28" height="22" rx="2" fill="#1a1a28" stroke="#55557a"/>' +
-        '<circle cx="84" cy="69" r="6" fill="#34344a"/>';
-      /* キーボード */
-      s += '<rect x="236" y="68" width="50" height="7" rx="1.5" fill="#2a2a3c" stroke="#60608a"/>' +
-        '<rect x="258" y="75" width="2.2" height="5" fill="#2a2a3a"/>' +
-        '<rect x="241" y="75" width="2.2" height="5" fill="#2a2a3a"/>';
-      /* マイク */
-      s += '<rect x="199" y="50" width="1.8" height="30" fill="#4a4a62"/>' +
-        '<circle cx="199.9" cy="48" r="2.8" fill="#7a7a95"/>';
-      /* モニター */
-      s += '<rect x="306" y="74" width="22" height="6" rx="1.5" fill="#1c1c2a" stroke="#4a4a68"/>';
-      /* 演奏するメンバーのシルエット */
-      function fig(x, baseY, h) {
-        var hr = h * 0.13;
-        var hy = baseY - h + hr;
-        var sy = hy + hr * 1.25;
-        var w = h * 0.16;
-        return '<circle cx="' + x + '" cy="' + hy + '" r="' + hr + '"/>' +
-          '<path d="M' + (x - w) + ' ' + baseY + ' L' + (x - w) + ' ' + (sy + hr) + ' Q' + (x - w) + ' ' + sy + ' ' + x + ' ' + sy +
-          ' Q' + (x + w) + ' ' + sy + ' ' + (x + w) + ' ' + (sy + hr) + ' L' + (x + w) + ' ' + baseY + ' Z"/>';
-      }
-      s += '<g fill="#07070d">' +
-        fig(199, 80, 31) + fig(262, 80, 26) +
-        (tier >= 2 ? fig(146, 80, 30) : '') +
-        (tier >= 3 ? fig(116, 80, 29) : '') +
-        '</g>';
-      /* バリケード */
-      if (tier >= 3) {
-        s += '<rect x="0" y="86" width="400" height="1.6" fill="#454563" opacity=".9"/>';
-      }
-    }
 
-    /* ============ 武道館（Tier 5） ============ */
-    if (tier === 5) {
-      /* 八角形の屋根（うっすら） */
-      s += '<g stroke="#4a4272" stroke-width="1" fill="none" opacity=".45">' +
-        '<polygon points="200,8 300,24 338,50 300,76 200,84 100,76 62,50 100,24"/>' +
-        '<polygon points="200,20 268,32 294,50 268,68 200,74 132,68 106,50 132,32"/></g>';
-      s += '<rect x="128" y="22" width="144" height="7" rx="2" fill="#1e1840" stroke="#4a4272" opacity=".7"/>';
-      /* 4方向のスポット */
-      var spots = [[40, 6], [360, 6], [74, 10], [326, 10]];
-      for (var k = 0; k < spots.length; k++) {
-        var bx = spots[k][0];
-        s += '<polygon class="beam" style="animation-delay:-' + (k * 0.8).toFixed(1) + 's" points="' +
-          (bx - 2) + ',' + spots[k][1] + ' ' + (bx + 2) + ',' + spots[k][1] + ' ' +
-          (200 + (k < 2 ? 52 : -52)) + ',74 ' + (200 + (k < 2 ? 14 : -14)) + ',74" fill="url(#beam)" opacity=".55"/>';
-      }
-      /* 客席の光 */
-      s += '<ellipse cx="200" cy="86" rx="200" ry="22" fill="url(#glow)" opacity=".35"/>';
-      /* センターステージ */
-      s += '<ellipse cx="200" cy="70" rx="96" ry="13" fill="#1b1434" stroke="#4a4272"/>' +
-        '<ellipse cx="200" cy="68" rx="90" ry="9" fill="url(#glow)" opacity=".45"/>';
-      /* メンバー（小さく） */
-      s += '<g fill="#07070d">' +
-        '<circle cx="172" cy="60" r="2.6"/><path d="M167 70 L167 64 Q167 62.6 172 62.6 Q177 62.6 177 64 L177 70 Z"/>' +
-        '<circle cx="200" cy="58" r="2.8"/><path d="M194.6 70 L194.6 63 Q194.6 61.4 200 61.4 Q205.4 61.4 205.4 63 L205.4 70 Z"/>' +
-        '<circle cx="228" cy="60" r="2.6"/><path d="M223 70 L223 64 Q223 62.6 228 62.6 Q233 62.6 233 64 L233 70 Z"/>' +
-        '</g>';
-      /* アリーナ客席 */
-      var dots = '';
-      for (var a2 = 0; a2 < 76; a2++) {
-        var px2 = 6 + a2 * 5.2;
-        var py2 = 84 + (a2 % 3) * 7 + Math.sin(a2 * 1.3) * 2.6;
-        var ss = 1.5 + ((a2 * 7) % 3) * 0.6;
-        dots += '<g class="crowd" style="animation-delay:-' + ((a2 % 20) / 10).toFixed(1) + 's">' +
-          '<circle cx="' + px2.toFixed(1) + '" cy="' + py2.toFixed(1) + '" r="' + ss.toFixed(1) + '" fill="#05050a"/>' +
-          '<path d="M' + (px2 - ss * 1.9).toFixed(1) + ' ' + (py2 + 2.6).toFixed(1) + ' q' + (ss * 1.9).toFixed(1) + ' -' + (ss * 3.2).toFixed(1) + ' ' + (ss * 3.8).toFixed(1) + ' 0 z" fill="#05050a"/></g>';
-      }
-      s += dots;
-      /* ペンライト */
-      for (var pl = 0; pl < 26; pl++) {
-        var lx2 = 10 + ((pl * 37) % 380);
-        var ly2 = 86 + ((pl * 13) % 18);
-        s += '<circle cx="' + lx2 + '" cy="' + ly2 + '" r="1.1" fill="' + (pl % 3 === 0 ? '#ffd166' : (pl % 2 ? '#2ee6ff' : '#ff2e88')) + '" opacity=".8"/>';
-      }
-    }
-
-    /* ============ 客席シルエット（Tier 0-4） ============ */
-    if (tier < 5) {
-      var n = 2 + Math.round(Math.sqrt(Math.max(fans, 1)) * 0.55 * (1 + tier * 0.25));
-      n = clamp(n, 6, 48);
-      if (tier === 0) n = clamp(1 + Math.round(fans / 25), 1, 5);
-
-      var rows = Math.min(3, Math.max(1, Math.ceil(n / 16)));
-      var per = Math.ceil(n / rows);
-      var crowd = '';
-      for (var r3 = 0; r3 < rows; r3++) {
-        var y = 101 - r3 * 10;
-        var count = Math.min(per, n - r3 * per);
-        if (count <= 0) break;
-        var span = 386 - r3 * 18;
-        var x0 = 7 + r3 * 9;
-        for (var i3 = 0; i3 < count; i3++) {
-          var t3 = count === 1 ? 0.5 : i3 / (count - 1);
-          var px = x0 + t3 * span + (((i3 * 37) % 9) - 4) * 1.1;
-          var sc = 0.9 + ((i3 * 13) % 6) / 16;
-          var hr = 4.2 * sc;
-          var headY = y - 9.2 * sc;
-          crowd += '<g class="crowd" style="animation-delay:-' + (((i3 * 7) % 20) / 10).toFixed(1) + 's">';
-          crowd += '<circle cx="' + px.toFixed(1) + '" cy="' + headY.toFixed(1) + '" r="' + hr.toFixed(1) + '" fill="#05050a" stroke="#2ee6ff" stroke-opacity=".35" stroke-width=".7"/>';
-          crowd += '<path d="M' + (px - 4.4 * sc).toFixed(1) + ' ' + (y + 1.5).toFixed(1) +
-            ' q' + (4.4 * sc).toFixed(1) + ' -' + (8 * sc).toFixed(1) + ' ' + (8.8 * sc).toFixed(1) + ' 0 z" fill="#05050a"/>';
-          if (tier >= 3 && i3 % 6 === 0) {
-            crowd += '<path d="M' + (px + 2.2).toFixed(1) + ' ' + (headY + 1).toFixed(1) + ' l3 -11" stroke="#05050a" stroke-width="2.2" stroke-linecap="round"/>';
+      /* ============ ライブハウス（Tier 1-4） ============ */
+      if (tier >= 1 && tier <= 4) {
+        /* 低い天井のパイプ */
+        if (tier <= 2) {
+          for (var p2 = 0; p2 < 2; p2++) {
+            s += '<rect x="0" y="' + (26 + p2 * 5) + '" width="400" height="1.8" fill="#33334a" opacity=".85"/>';
           }
-          crowd += '</g>';
+          for (var q2 = 0; q2 < 8; q2++) {
+            s += '<rect x="' + (20 + q2 * 52) + '" y="24" width="1.8" height="12" fill="#2a2a3a"/>';
+          }
+        }
+        /* ステージ背後のLED */
+        if (tier >= 3) {
+          s += '<rect x="116" y="34" width="168" height="30" rx="3" fill="#0a0a15" stroke="#35354e"/>';
+          for (var e = 0; e < 8; e++) {
+            s += '<rect x="' + (123 + e * 19.5) + '" y="' + (52 - (e % 4) * 4) + '" width="12" height="' + (9 + (e % 4) * 4) + '" fill="' + pal.glow + '" opacity=".30"/>';
+          }
+        }
+        /* トラスと照明 */
+        if (tier >= 2) {
+          s += '<rect x="14" y="26" width="372" height="3" rx="1.5" fill="#2c2c40"/>';
+          var lamps = tier === 2 ? 4 : 6;
+          for (var L = 0; L < lamps; L++) {
+            var lx = 46 + L * (308 / (lamps - 1));
+            s += '<rect x="' + (lx - 3.5) + '" y="28" width="7" height="4" rx="1" fill="#1a1a24"/>';
+            s += '<circle cx="' + lx + '" cy="34" r="3" fill="' + (L % 2 ? '#ff2e88' : '#2ee6ff') + '"/>';
+            s += '<polygon class="beam" style="animation-delay:-' + (L * 0.6).toFixed(1) + 's" points="' +
+              (lx - 1.5) + ',34 ' + (lx + 1.5) + ',34 ' + (lx + 13) + ',80 ' + (lx - 13) + ',80" fill="url(#beam)" opacity=".5"/>';
+          }
+        }
+        /* ステージ背後の光 */
+        s += '<ellipse cx="200" cy="64" rx="150" ry="20" fill="url(#glow)" opacity=".30"/>';
+        /* 客席の背後の光 */
+        s += '<ellipse cx="200" cy="96" rx="205" ry="20" fill="url(#glow)" opacity=".38"/>';
+        /* ステージ */
+        s += '<rect x="20" y="80" width="360" height="5" rx="2" fill="#4a4a68"/>';
+        s += '<rect x="20" y="85" width="360" height="3" fill="#0d0d18"/>';
+        s += '<rect x="20" y="86" width="360" height="1.4" fill="' + pal.glow + '" opacity=".55"/>';
+        s += '<rect y="86" width="400" height="24" fill="url(#floor)"/>';
+        /* ドラム */
+        if (tier >= 2) {
+          s += '<circle cx="146" cy="66" r="12" fill="#1b1b28" stroke="#55557a"/>' +
+            '<circle cx="146" cy="66" r="5.5" fill="#101019"/>' +
+            '<rect x="137" y="76" width="18" height="4" fill="#15151f"/>';
+        }
+        /* アンプ */
+        s += '<rect x="70" y="58" width="28" height="22" rx="2" fill="#1a1a28" stroke="#55557a"/>' +
+          '<circle cx="84" cy="69" r="6" fill="#34344a"/>';
+        /* キーボード */
+        s += '<rect x="236" y="68" width="50" height="7" rx="1.5" fill="#2a2a3c" stroke="#60608a"/>' +
+          '<rect x="258" y="75" width="2.2" height="5" fill="#2a2a3a"/>' +
+          '<rect x="241" y="75" width="2.2" height="5" fill="#2a2a3a"/>';
+        /* マイク */
+        s += '<rect x="199" y="50" width="1.8" height="30" fill="#4a4a62"/>' +
+          '<circle cx="199.9" cy="48" r="2.8" fill="#7a7a95"/>';
+        /* モニター */
+        s += '<rect x="306" y="74" width="22" height="6" rx="1.5" fill="#1c1c2a" stroke="#4a4a68"/>';
+        /* 演奏するメンバーのシルエット */
+        function fig(x, baseY, h) {
+          var hr = h * 0.13;
+          var hy = baseY - h + hr;
+          var sy = hy + hr * 1.25;
+          var w = h * 0.16;
+          return '<circle cx="' + x + '" cy="' + hy + '" r="' + hr + '"/>' +
+            '<path d="M' + (x - w) + ' ' + baseY + ' L' + (x - w) + ' ' + (sy + hr) + ' Q' + (x - w) + ' ' + sy + ' ' + x + ' ' + sy +
+            ' Q' + (x + w) + ' ' + sy + ' ' + (x + w) + ' ' + (sy + hr) + ' L' + (x + w) + ' ' + baseY + ' Z"/>';
+        }
+        s += '<g fill="#07070d">' +
+          fig(199, 80, 31) + fig(262, 80, 26) +
+          (tier >= 2 ? fig(146, 80, 30) : '') +
+          (tier >= 3 ? fig(116, 80, 29) : '') +
+          '</g>';
+        /* バリケード */
+        if (tier >= 3) {
+          s += '<rect x="0" y="86" width="400" height="1.6" fill="#454563" opacity=".9"/>';
         }
       }
-      s += crowd;
-    }
 
-    s += '</svg>';
-    return s;
-  }
+      /* ============ 武道館（Tier 5） ============ */
+      if (tier === 5) {
+        /* 八角形の屋根（うっすら） */
+        s += '<g stroke="#4a4272" stroke-width="1" fill="none" opacity=".45">' +
+          '<polygon points="200,8 300,24 338,50 300,76 200,84 100,76 62,50 100,24"/>' +
+          '<polygon points="200,20 268,32 294,50 268,68 200,74 132,68 106,50 132,32"/></g>';
+        s += '<rect x="128" y="22" width="144" height="7" rx="2" fill="#1e1840" stroke="#4a4272" opacity=".7"/>';
+        /* 4方向のスポット */
+        var spots = [[40, 6], [360, 6], [74, 10], [326, 10]];
+        for (var k = 0; k < spots.length; k++) {
+          var bx = spots[k][0];
+          s += '<polygon class="beam" style="animation-delay:-' + (k * 0.8).toFixed(1) + 's" points="' +
+            (bx - 2) + ',' + spots[k][1] + ' ' + (bx + 2) + ',' + spots[k][1] + ' ' +
+            (200 + (k < 2 ? 52 : -52)) + ',74 ' + (200 + (k < 2 ? 14 : -14)) + ',74" fill="url(#beam)" opacity=".55"/>';
+        }
+        /* 客席の光 */
+        s += '<ellipse cx="200" cy="86" rx="200" ry="22" fill="url(#glow)" opacity=".35"/>';
+        /* センターステージ */
+        s += '<ellipse cx="200" cy="70" rx="96" ry="13" fill="#1b1434" stroke="#4a4272"/>' +
+          '<ellipse cx="200" cy="68" rx="90" ry="9" fill="url(#glow)" opacity=".45"/>';
+        /* メンバー（小さく） */
+        s += '<g fill="#07070d">' +
+          '<circle cx="172" cy="60" r="2.6"/><path d="M167 70 L167 64 Q167 62.6 172 62.6 Q177 62.6 177 64 L177 70 Z"/>' +
+          '<circle cx="200" cy="58" r="2.8"/><path d="M194.6 70 L194.6 63 Q194.6 61.4 200 61.4 Q205.4 61.4 205.4 63 L205.4 70 Z"/>' +
+          '<circle cx="228" cy="60" r="2.6"/><path d="M223 70 L223 64 Q223 62.6 228 62.6 Q233 62.6 233 64 L233 70 Z"/>' +
+          '</g>';
+        /* アリーナ客席 */
+        var dots = '';
+        for (var a2 = 0; a2 < 76; a2++) {
+          var px2 = 6 + a2 * 5.2;
+          var py2 = 84 + (a2 % 3) * 7 + Math.sin(a2 * 1.3) * 2.6;
+          var ss = 1.5 + ((a2 * 7) % 3) * 0.6;
+          dots += '<g class="crowd" style="animation-delay:-' + ((a2 % 20) / 10).toFixed(1) + 's">' +
+            '<circle cx="' + px2.toFixed(1) + '" cy="' + py2.toFixed(1) + '" r="' + ss.toFixed(1) + '" fill="#05050a"/>' +
+            '<path d="M' + (px2 - ss * 1.9).toFixed(1) + ' ' + (py2 + 2.6).toFixed(1) + ' q' + (ss * 1.9).toFixed(1) + ' -' + (ss * 3.2).toFixed(1) + ' ' + (ss * 3.8).toFixed(1) + ' 0 z" fill="#05050a"/></g>';
+        }
+        s += dots;
+        /* ペンライト */
+        for (var pl = 0; pl < 26; pl++) {
+          var lx2 = 10 + ((pl * 37) % 380);
+          var ly2 = 86 + ((pl * 13) % 18);
+          s += '<circle cx="' + lx2 + '" cy="' + ly2 + '" r="1.1" fill="' + (pl % 3 === 0 ? '#ffd166' : (pl % 2 ? '#2ee6ff' : '#ff2e88')) + '" opacity=".8"/>';
+        }
+      }
+
+      /* ============ 客席シルエット（Tier 0-4） ============ */
+      if (tier < 5) {
+        var n = 2 + Math.round(Math.sqrt(Math.max(fans, 1)) * 0.55 * (1 + tier * 0.25));
+        n = clamp(n, 6, 48);
+        if (tier === 0) n = clamp(1 + Math.round(fans / 25), 1, 5);
+
+        var rows = Math.min(3, Math.max(1, Math.ceil(n / 16)));
+        var per = Math.ceil(n / rows);
+        var crowd = '';
+        for (var r3 = 0; r3 < rows; r3++) {
+          var y = 101 - r3 * 10;
+          var count = Math.min(per, n - r3 * per);
+          if (count <= 0) break;
+          var span = 386 - r3 * 18;
+          var x0 = 7 + r3 * 9;
+          for (var i3 = 0; i3 < count; i3++) {
+            var t3 = count === 1 ? 0.5 : i3 / (count - 1);
+            var px = x0 + t3 * span + (((i3 * 37) % 9) - 4) * 1.1;
+            var sc = 0.9 + ((i3 * 13) % 6) / 16;
+            var hr = 4.2 * sc;
+            var headY = y - 9.2 * sc;
+            crowd += '<g class="crowd" style="animation-delay:-' + (((i3 * 7) % 20) / 10).toFixed(1) + 's">';
+            crowd += '<circle cx="' + px.toFixed(1) + '" cy="' + headY.toFixed(1) + '" r="' + hr.toFixed(1) + '" fill="#05050a" stroke="#2ee6ff" stroke-opacity=".35" stroke-width=".7"/>';
+            crowd += '<path d="M' + (px - 4.4 * sc).toFixed(1) + ' ' + (y + 1.5).toFixed(1) +
+              ' q' + (4.4 * sc).toFixed(1) + ' -' + (8 * sc).toFixed(1) + ' ' + (8.8 * sc).toFixed(1) + ' 0 z" fill="#05050a"/>';
+            if (tier >= 3 && i3 % 6 === 0) {
+              crowd += '<path d="M' + (px + 2.2).toFixed(1) + ' ' + (headY + 1).toFixed(1) + ' l3 -11" stroke="#05050a" stroke-width="2.2" stroke-linecap="round"/>';
+            }
+            crowd += '</g>';
+          }
+        }
+        s += crowd;
+      }
+
+      s += '</svg>';
+      return s;
+    }
 
   /* ================= サウンド ================= */
 
   var Sfx = {
-    ctx: null,
-    muted: false,
-    ensure: function () {
-      if (this.ctx) return this.ctx;
-      try {
-        var AC = window.AudioContext || window.webkitAudioContext;
-        if (AC) this.ctx = new AC();
-      } catch (e) { this.ctx = null; }
-      return this.ctx;
-    },
-    unlock: function () {
-      var c = this.ensure();
-      if (c && c.state === 'suspended' && c.resume) { try { c.resume(); } catch (e) { } }
-    },
-    seq: function (notes) {
-      if (this.muted) return;
-      var ctx = this.ensure();
-      if (!ctx) return;
-      if (ctx.state === 'suspended' && ctx.resume) { try { ctx.resume(); } catch (e) { } }
-      var t0 = ctx.currentTime + 0.01;
-      for (var i = 0; i < notes.length; i++) {
-        var n = notes[i];
-        var o = ctx.createOscillator(), g = ctx.createGain();
-        o.type = n[2] || 'square';
-        o.frequency.setValueAtTime(n[0], t0 + n[4]);
-        if (n[5]) o.frequency.exponentialRampToValueAtTime(n[5], t0 + n[4] + n[1]);
-        g.gain.setValueAtTime(0.0001, t0 + n[4]);
-        g.gain.exponentialRampToValueAtTime(n[3] || 0.05, t0 + n[4] + 0.01);
-        g.gain.exponentialRampToValueAtTime(0.0001, t0 + n[4] + n[1]);
-        o.connect(g); g.connect(ctx.destination);
-        o.start(t0 + n[4]); o.stop(t0 + n[4] + n[1] + 0.03);
-      }
-    },
-    noise: function (dur, vol) {
-      if (this.muted) return;
-      var ctx = this.ensure();
-      if (!ctx) return;
-      var len = Math.floor(ctx.sampleRate * dur);
-      var buf = ctx.createBuffer(1, len, ctx.sampleRate);
-      var d = buf.getChannelData(0);
-      for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
-      var src = ctx.createBufferSource(); src.buffer = buf;
-      var g = ctx.createGain(); g.gain.value = vol || 0.06;
-      src.connect(g); g.connect(ctx.destination); src.start();
-    },
-    tap: function () { this.seq([[520, 0.05, 'square', 0.045, 0], [700, 0.05, 'square', 0.035, 0.05]]); },
-    coin: function () { this.seq([[880, 0.07, 'square', 0.05, 0], [1320, 0.12, 'square', 0.045, 0.07]]); },
-    gain: function () { this.seq([[660, 0.06, 'triangle', 0.05, 0], [880, 0.09, 'triangle', 0.04, 0.06]]); },
-    lose: function () { this.seq([[220, 0.12, 'sawtooth', 0.05, 0], [160, 0.16, 'sawtooth', 0.04, 0.1]]); },
-    level: function () { this.seq([[523, 0.08, 'square', 0.05, 0], [659, 0.08, 'square', 0.05, 0.08], [784, 0.08, 'square', 0.05, 0.16], [1046, 0.18, 'square', 0.05, 0.24]]); },
-    live: function () { this.noise(0.5, 0.05); this.seq([[196, 0.1, 'sawtooth', 0.05, 0], [261, 0.1, 'sawtooth', 0.05, 0.1], [329, 0.2, 'sawtooth', 0.045, 0.2]]); },
-    month: function () { this.seq([[330, 0.09, 'square', 0.04, 0], [262, 0.09, 'square', 0.04, 0.09], [196, 0.2, 'square', 0.04, 0.18]]); },
-    event: function () { this.seq([[740, 0.07, 'triangle', 0.05, 0], [740, 0.07, 'triangle', 0.045, 0.11], [988, 0.16, 'triangle', 0.05, 0.22]]); },
-    win: function () {
-      this.noise(0.8, 0.07);
-      this.seq([[523, 0.1, 'square', 0.05, 0], [659, 0.1, 'square', 0.05, 0.1], [784, 0.1, 'square', 0.05, 0.2], [1046, 0.14, 'square', 0.05, 0.3], [1318, 0.3, 'square', 0.05, 0.46]]);
-    },
-    roll: function () { this.seq([[880, 0.04, 'square', 0.03, 0], [990, 0.04, 'square', 0.03, 0.05], [1100, 0.05, 'square', 0.03, 0.1]]); }
-  };
+      ctx: null,
+      muted: false,
+      ensure: function () {
+        if (this.ctx) return this.ctx;
+        try {
+          var AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) this.ctx = new AC();
+        } catch (e) { this.ctx = null; }
+        return this.ctx;
+      },
+      unlock: function () {
+        var c = this.ensure();
+        if (c && c.state === 'suspended' && c.resume) { try { c.resume(); } catch (e) { } }
+      },
+      seq: function (notes) {
+        if (this.muted) return;
+        var ctx = this.ensure();
+        if (!ctx) return;
+        if (ctx.state === 'suspended' && ctx.resume) { try { ctx.resume(); } catch (e) { } }
+        var t0 = ctx.currentTime + 0.01;
+        for (var i = 0; i < notes.length; i++) {
+          var n = notes[i];
+          var o = ctx.createOscillator(), g = ctx.createGain();
+          o.type = n[2] || 'square';
+          o.frequency.setValueAtTime(n[0], t0 + n[4]);
+          if (n[5]) o.frequency.exponentialRampToValueAtTime(n[5], t0 + n[4] + n[1]);
+          g.gain.setValueAtTime(0.0001, t0 + n[4]);
+          g.gain.exponentialRampToValueAtTime(n[3] || 0.05, t0 + n[4] + 0.01);
+          g.gain.exponentialRampToValueAtTime(0.0001, t0 + n[4] + n[1]);
+          o.connect(g); g.connect(ctx.destination);
+          o.start(t0 + n[4]); o.stop(t0 + n[4] + n[1] + 0.03);
+        }
+      },
+      noise: function (dur, vol) {
+        if (this.muted) return;
+        var ctx = this.ensure();
+        if (!ctx) return;
+        var len = Math.floor(ctx.sampleRate * dur);
+        var buf = ctx.createBuffer(1, len, ctx.sampleRate);
+        var d = buf.getChannelData(0);
+        for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+        var src = ctx.createBufferSource(); src.buffer = buf;
+        var g = ctx.createGain(); g.gain.value = vol || 0.06;
+        src.connect(g); g.connect(ctx.destination); src.start();
+      },
+      tap: function () { this.seq([[520, 0.05, 'square', 0.045, 0], [700, 0.05, 'square', 0.035, 0.05]]); },
+      coin: function () { this.seq([[880, 0.07, 'square', 0.05, 0], [1320, 0.12, 'square', 0.045, 0.07]]); },
+      gain: function () { this.seq([[660, 0.06, 'triangle', 0.05, 0], [880, 0.09, 'triangle', 0.04, 0.06]]); },
+      lose: function () { this.seq([[220, 0.12, 'sawtooth', 0.05, 0], [160, 0.16, 'sawtooth', 0.04, 0.1]]); },
+      level: function () { this.seq([[523, 0.08, 'square', 0.05, 0], [659, 0.08, 'square', 0.05, 0.08], [784, 0.08, 'square', 0.05, 0.16], [1046, 0.18, 'square', 0.05, 0.24]]); },
+      live: function () { this.noise(0.5, 0.05); this.seq([[196, 0.1, 'sawtooth', 0.05, 0], [261, 0.1, 'sawtooth', 0.05, 0.1], [329, 0.2, 'sawtooth', 0.045, 0.2]]); },
+      month: function () { this.seq([[330, 0.09, 'square', 0.04, 0], [262, 0.09, 'square', 0.04, 0.09], [196, 0.2, 'square', 0.04, 0.18]]); },
+      event: function () { this.seq([[740, 0.07, 'triangle', 0.05, 0], [740, 0.07, 'triangle', 0.045, 0.11], [988, 0.16, 'triangle', 0.05, 0.22]]); },
+      win: function () {
+        this.noise(0.8, 0.07);
+        this.seq([[523, 0.1, 'square', 0.05, 0], [659, 0.1, 'square', 0.05, 0.1], [784, 0.1, 'square', 0.05, 0.2], [1046, 0.14, 'square', 0.05, 0.3], [1318, 0.3, 'square', 0.05, 0.46]]);
+      },
+      roll: function () { this.seq([[880, 0.04, 'square', 0.03, 0], [990, 0.04, 'square', 0.03, 0.05], [1100, 0.05, 'square', 0.03, 0.1]]); }
+    };
 
   /* ================= UI ================= */
 
@@ -2411,7 +2753,6 @@ h1.title-logo span{
       btn.disabled = false;
       btn.textContent = 'バンド結成！';
       $('btn-roll').textContent = '🎲 リセマラする';
-      // 軽く揺らす
       var wrap = $('talent-grid');
       wrap.style.animation = 'none';
       void wrap.offsetWidth;
@@ -2453,7 +2794,7 @@ h1.title-logo span{
       var btn = $('btn-continue');
       if (s && s.status !== 'gameover' && s.status !== 'budokan') {
         btn.disabled = false;
-        btn.textContent = 'つづきから（' + s.band + ' / ' + s.year + '年目 ' + Logic.weekLabel(s.week) + '）';
+        btn.textContent = 'つづきから（' + s.band + ' / ' + s.year + '年目 ' + MONTHS[s.month - 1] + '）';
       } else if (s) {
         btn.disabled = false;
         btn.textContent = '結果を見る（' + s.band + '）';
@@ -2508,7 +2849,7 @@ h1.title-logo span{
       var v = VENUES[st.venue];
 
       $('hud-year').textContent = st.year + '年目';
-      $('hud-week').textContent = Logic.weekLabel(st.week);
+      $('hud-month').textContent = MONTHS[clamp(st.month - 1, 0, 11)];
 
       var moneyEl = $('hud-money');
       moneyEl.textContent = Logic.yen(st.money);
@@ -2525,6 +2866,19 @@ h1.title-logo span{
       var sk = $('bar-skill');
       sk.style.width = Math.round(st.skill) + '%';
       $('num-skill').textContent = Math.floor(st.skill);
+
+      var heatEl = $('bar-heat');
+      if (heatEl) {
+        heatEl.style.width = Math.round(st.heat) + '%';
+        heatEl.classList.toggle('hot', st.heat >= 65);
+      }
+      var cr = $('charm-rank');
+      if (cr) {
+        cr.textContent = st.talent.charm.rank;
+        cr.className = 'cs-rank r-' + st.talent.charm.rank;
+      }
+      var nh = $('num-heat');
+      if (nh) nh.textContent = Math.round(st.heat) + (st.scandals ? ' / 💥' + st.scandals : '');
 
       $('venue-name').innerHTML = v.name + ' <em>TIER ' + v.tier + '</em>';
 
@@ -2555,9 +2909,8 @@ h1.title-logo span{
       }
 
       var total = Logic.fixedTotal(st);
-      var left = 4 - (st.totalWeeks % 4);
       $('cost-amount').textContent = Logic.yen(total);
-      $('cost-weeks').textContent = 'あと' + left + '週';
+      $('cost-weeks').textContent = '月末に引かれる';
       $('cost-bar').classList.toggle('urgent', st.money < total * 0.6);
 
       $('dock-hint').textContent = this.hint();
@@ -2595,18 +2948,18 @@ h1.title-logo span{
     hint: function () {
       var st = this.st;
       var total = Logic.fixedTotal(st);
-      var left = 4 - (st.totalWeeks % 4);
       if (st.pendingEvent) return '目の前の出来事を片づけよう';
-      if (st.money < 0) return '💸 口座がマイナス。バイト確定';
-      if (st.money < total * 0.55 && left <= 2) return '💰 固定費まであと' + left + '週。まずバイト';
-      if (st.stamina < 22) return '😵 体力が限界。休んだほうがいい';
       if (st.venue === 5) return '🏛️ 武道館。ライブを選ぼう';
+      if (st.heat >= 80) return '💋 スキャンダルゲージが危険。大人しくしよう';
+      if (st.money < 0) return '💸 口座がマイナス。バイト確定';
+      if (st.money < total + 20000) return '💰 月末の固定費 ' + Logic.yen(total) + '。まずバイト';
+      if (st.stamina < 22) return '😵 体力が限界。休んだほうがいい';
       if (st.fans < 80) return '📱 ファン80人で小箱デビュー';
       if (st.venuePlays[st.venue] < 2) return '😳 この箱はまだ慣れてない。もう1回出よう';
-      if (st.skill < 30 && st.fans > 200) return '🎹 演奏力30を超えると音源の質が変わる';
-      if (st.passive < 100 && st.releases < 2) return '🎵 音源は配信収入とバズの種になる';
-      if (st.fans > 1000 && !st.label) return '📜 レーベルが見るのは、ファンと演奏力';
-      return '🎯 全部は無理。今週は何を捨てる？';
+      if (st.skill < 45 && st.fans > 200) return '🎹 演奏力が音源とライブの質を決める';
+      if (st.releases < 2) return '🎵 音源は配信収入とブレイクの種になる';
+      if (st.fans >= 7000 && !st.label) return '📜 レーベルが見るのは、ファンと演奏力と音源数';
+      return '🎯 全部は無理。今月は何を捨てる？';
     },
 
     renderFeed: function () {
@@ -2654,15 +3007,15 @@ h1.title-logo span{
       setTimeout(function () {
         self.busy = false;
         if (self.st.pendingEvent) { self.showEvent(); }
-        else { self.endWeek(); }
+        else { self.endMonth(); }
       }, 380);
     },
 
-    endWeek: function () {
-      var res = Logic.finishWeek(this.st);
+    endMonth: function () {
+      var res = Logic.finishMonth(this.st);
       Logic.save(this.st);
       this.render();
-      if (res && res.monthly) {
+      if (res && res.payInfo) {
         Sfx.month();
         this.pulses({ money: -(res.payInfo.total - res.payInfo.streams) });
         this.toaste('🏠 固定費 ' + Logic.yen(res.payInfo.total) + ' を支払った');
@@ -2683,13 +3036,20 @@ h1.title-logo span{
       var st = this.st;
       if (!st.pendingEvent) return;
       var def = Logic.findEventDef(st.pendingEvent.id);
-      if (!def) { st.pendingEvent = null; this.endWeek(); return; }
+      if (!def) { st.pendingEvent = null; this.endMonth(); return; }
       var isBreak = st.pendingEvent.kind === 'break';
+      var isCharm = def.kind === 'charm';
       var self = this;
       Sfx.event();
       if (isBreak) Sfx.level();
 
-      var html = '<span class="sheet-tag ' + (isBreak ? 'gold' : '') + '">' + (isBreak ? '★ BREAKTHROUGH' : 'EVENT') + '</span>' +
+      var tag = [];
+      if (isBreak) tag.push('<span class="sheet-tag gold">★ BREAKTHROUGH</span>');
+      else if (isCharm) tag.push('<span class="sheet-tag pink">💋 女癖イベント</span>');
+      else tag.push('<span class="sheet-tag">EVENT</span>');
+      var ttag = Logic.talentTagOf ? Logic.talentTagOf(def, st) : triggerTag(def, st);
+      var html = tag.join('') +
+        (ttag ? '<div class="talent-tag">' + esc(ttag) + '</div>' : '') +
         '<h2>' + def.emoji + ' ' + esc(def.title) + '</h2>' +
         '<p>' + esc(def.body) + '</p>';
       def.choices.forEach(function (c, i) {
@@ -2709,7 +3069,7 @@ h1.title-logo span{
 
     chooseEvent: function (idx) {
       var r = Logic.resolveEvent(this.st, idx);
-      if (!r.ok) { this.closeOverlay(); this.endWeek(); return; }
+      if (!r.ok) { this.closeOverlay(); this.endMonth(); return; }
       Logic.save(this.st);
       this.render();
       this.pulses(r.deltas);
@@ -2718,19 +3078,20 @@ h1.title-logo span{
 
       var over = (this.st.status !== 'playing');
       var html = '<span class="sheet-tag ' + (isBreak ? 'gold' : 'cyan') + '">' + (isBreak ? '★ RESULT' : 'RESULT') + '</span>' +
+        (r.tag ? '<div class="talent-tag">' + esc(r.tag) + '</div>' : '') +
         '<h2>' + r.def.emoji + ' ' + esc(r.choice.label) + '</h2>' +
         '<p>' + esc(r.text) + '</p>' +
         this.deltaRow(r.deltas) +
-        '<div class="sheet-actions"><button class="btn-primary" id="btn-next-week">' + (over ? '結果を見る' : '来週へ →') + '</button></div>';
+        '<div class="sheet-actions"><button class="btn-primary" id="btn-next-month">' + (over ? '結果を見る' : '来月へ →') + '</button></div>';
       this.openSheet(html, false);
       var self = this;
-      $('btn-next-week').addEventListener('click', function () {
+      $('btn-next-month').addEventListener('click', function () {
         self.closeOverlay();
         if (over) {
           Logic.saveBest(self.st);
           self.showEnding();
         } else {
-          self.endWeek();
+          self.endMonth();
         }
       });
     },
@@ -2742,6 +3103,8 @@ h1.title-logo span{
       if (d.fans) bits.push('<span style="color:' + (d.fans > 0 ? 'var(--pink)' : 'var(--red)') + '">ファン ' + (d.fans > 0 ? '+' : '') + comma(d.fans) + '人</span>');
       if (d.skill) bits.push('<span style="color:var(--violet)">演奏 ' + (d.skill > 0 ? '+' : '') + d.skill + '</span>');
       if (d.stamina) bits.push('<span style="color:' + (d.stamina > 0 ? 'var(--cyan)' : 'var(--gold)') + '">体力 ' + (d.stamina > 0 ? '+' : '') + d.stamina + '</span>');
+      if (d.heat) bits.push('<span style="color:' + (d.heat > 0 ? '#ff7ab6' : 'var(--cyan)') + '">スキャンダル ' + (d.heat > 0 ? '+' : '') + d.heat + '</span>');
+      if (d.scandals) bits.push('<span style="color:var(--red)">💥 文春砲 ' + d.scandals + '</span>');
       if (!bits.length) return '';
       return '<div class="sub" style="display:flex;flex-wrap:wrap;gap:10px;margin:-4px 0 12px">' + bits.join('') + '</div>';
     },
@@ -2765,15 +3128,17 @@ h1.title-logo span{
       var v = VENUES[st.venue];
       var plays = st.venuePlays[v.tier] || 0;
       var famTxt = plays === 0 ? '初見（−25%）' : (plays === 1 ? '2本目（−12%）' : (plays === 2 ? '3本目（±0）' : 'ホーム（+6%）'));
+      var heatTxt = 'ゲージ ' + Math.round(st.heat) + '% / スキャンダル ' + (st.scandals || 0) + '回（3回で解散）';
       var html = '<span class="sheet-tag cyan">PROFILE</span><h2>🎭 ' + esc(st.band) + '</h2>' +
-        '<div class="sub" style="margin-bottom:10px">' + esc(PARTS[st.part].name) + ' / ' + st.year + '年目 ' + Logic.weekLabel(st.week) + ' / ' + esc(st.talent.label) + '</div>' +
+        '<div class="sub" style="margin-bottom:10px">' + esc(PARTS[st.part].name) + ' / ' + Logic.monthLabel(st) + ' / ' + esc(st.talent.label) + '</div>' +
         rows +
+        '<div class="talent-tag" style="margin-top:10px">💋 ' + esc(heatTxt) + '</div>' +
         '<div class="summary-grid" style="margin-top:12px">' +
         this.sitem('ファン', comma(st.fans) + '<small>人</small>', '') +
         this.sitem('演奏力', String(Math.floor(st.skill)), '') +
         this.sitem('現在の箱', v.emoji + ' ' + v.name, '') +
         this.sitem('この箱', famTxt, plays + '本目') +
-        this.sitem('スキャンダル', String(st.scandals || 0) + '<small>回</small>', st.scandals >= 3 ? '次で解散' : '') +
+        this.sitem('スキャンダル', String(st.scandals || 0) + '<small>回</small>', st.scandals >= 2 ? '次で解散' : '') +
         this.sitem('配信', Logic.yen(st.passive) + '<small>/月</small>', st.releases + '曲') +
         '</div>' +
         '<div class="sheet-actions"><button class="btn-primary" id="btn-prof-close">閉じる</button></div>';
@@ -2802,11 +3167,11 @@ h1.title-logo span{
         this.sitem('演奏力', String(Math.floor(st.skill)), '') +
         this.sitem('今年の動員', comma(ys.sold || 0) + '<small>人</small>', (ys.lives || 0) + '本') +
         '</div>' +
-        '<div class="sub" style="text-align:center;margin:-2px 0 10px">素質: ' + esc(s.talent) + '</div>' +
+        '<div class="sub" style="text-align:center;margin:-2px 0 10px">素質: ' + esc(s.talent) + ' / スキャンダル ' + (st.scandals || 0) + '回</div>' +
         '<div class="title-card"><div class="tc-k">現在の称号</div><div class="tc-t">' + esc(s.title) + '</div>' +
         '<div class="tc-s">SCORE ' + comma(s.score) + '</div></div>' +
         '<div class="sheet-actions">' +
-        '<button class="btn-primary" id="btn-next-year">' + (st.year + 1) + '年目も続ける</button>' +
+        '<button class="btn-primary" id="btn-next-year">' + (st.year + 1) + '年目も続ける（残り' + (TOTAL_YEARS - st.year) + '年）</button>' +
         '<button class="btn-ghost" id="btn-retire">ここで引退する（結果を見る）</button>' +
         '</div>';
       this.openSheet(html, false);
@@ -2840,7 +3205,8 @@ h1.title-logo span{
       if (st.money < 0) lines.push('借金も増えた。音楽は、だいたい無料じゃない。');
       else if (st.money > 500000) lines.push('貯金がある。バンドマンとしては、かなり珍しい。');
       if (st.releases === 0) lines.push('音源が0曲。そろそろ、形にしたほうがいい。');
-      if (st.scandals > 0) lines.push('スキャンダル' + st.scandals + '回。女癖は、直らない。');
+      if ((st.scandals || 0) > 0) lines.push('スキャンダル' + st.scandals + '回。女癖は、直らない。');
+      if (st.heat >= 60) lines.push('スキャンダルゲージが赤い。来年、何かが起きる。');
       return lines.join('\n');
     },
 
@@ -2857,22 +3223,28 @@ h1.title-logo span{
       var isBudokan = st.status === 'budokan';
       var isRetire = st.endReason === 'retire';
       var isBreakup = st.endReason === 'breakup';
+      var isTimeup = st.endReason === 'timeup';
 
-      var tag = isBudokan ? '★ 武道館' : (isBreakup ? '解散' : (isRetire ? '引退' : '活動休止'));
-      var headline = isBudokan ? '夢、やった。' : (isBreakup ? '女癖が、バンドを壊した。' : (isRetire ? '音楽を、置いていく。' : '借金が、限界を超えた。'));
+      var tag = isBudokan ? '★ 武道館' : (isBreakup ? '解散' : (isRetire ? '引退' : (isTimeup ? '5年目の春' : '活動休止')));
+      var headline = isBudokan ? '夢、やった。' : (isBreakup ? '女癖が、バンドを壊した。' : (isRetire ? '音楽を、置いていく。' : (isTimeup ? '5年、続けた。' : '借金が、限界を超えた。')));
       var body;
       if (isBudokan) {
         body = '武道館のステージ。' + comma(s.fans) + '人が来た。\n' +
           '家賃を払えなくて、シールドを踏んで、ノルマを自腹で切って、それでも続けた結果が、ここにある。\n' +
           'この称号は、たぶん、あなたのものだ。';
       } else if (isBreakup) {
-        body = '4度目のスキャンダルで、メンバーが抜けた。\n' +
+        body = '3度目のスキャンダルで、メンバーが抜けた。\n' +
           '最後のLINEは「もう無理です」だった。\n' +
           '音楽は残った。バンドは、残らなかった。';
       } else if (isRetire) {
         body = '音を止めた。\n' +
           '最後に弾いた曲も、最初に弾いた曲も、たぶん同じくらい下手だった。\n' +
           'それでも、' + comma(s.lives) + '本のステージに立った。その事実は消えない。';
+      } else if (isTimeup) {
+        body = '5年目の3月。区切りが来た。\n' +
+          '最後のライブは、' + s.venue + '。来たのは、' + comma(s.bestSold) + '人。\n' +
+          '武道館には届かなかった。でも、' + s.months + 'ヶ月、音楽をやっていた。\n' +
+          '続きをやるかどうかは、また今度、決めればいい。';
       } else {
         body = '口座は、限界を超えた。機材を売った。\n' +
           '最後のライブは、' + s.venue + '。来たのは、' + comma(s.bestSold) + '人。\n' +
@@ -2884,7 +3256,7 @@ h1.title-logo span{
         '<p>' + esc(body) + '</p>' +
         '<div class="title-card"><div class="tc-k">FINAL TITLE</div>' +
         '<div class="tc-t">' + esc(s.title) + '</div>' +
-        '<div class="tc-s">' + esc(s.band) + ' / ' + esc(s.part) + ' / ' + st.year + '年目</div>' +
+        '<div class="tc-s">' + esc(s.band) + ' / ' + esc(s.part) + ' / ' + s.year + '年目</div>' +
         '<div class="tc-s">素質: ' + esc(s.talent) + '</div></div>' +
         '<div class="summary-grid">' +
         this.sitem('ファン', comma(s.fans) + '<small>人</small>', '') +
@@ -2894,8 +3266,9 @@ h1.title-logo span{
         this.sitem('所持金', Logic.yen(s.money), '') +
         this.sitem('SCORE', comma(s.score), '') +
         '</div>' +
+        '<div class="sub" style="text-align:center;margin:-4px 0 10px">' + s.months + 'ヶ月 / イベント ' + (s.meta ? s.meta.events : 0) + '回 / 女癖イベント ' + (s.meta ? s.meta.charm : 0) + '回</div>' +
         '<div class="sheet-actions">' +
-        '<button class="btn-primary" id="btn-again">もう一度はじめる</button>' +
+        '<button class="btn-primary" id="btn-again">もう一度はじめる（リセマラ）</button>' +
         '<button class="btn-ghost" id="btn-to-title">タイトルへ</button>' +
         '</div>';
       this.openSheet(html, false);
@@ -2924,7 +3297,7 @@ h1.title-logo span{
       var html = '<span class="sheet-tag cyan">MENU</span><h2>メニュー</h2>' +
         '<div class="summary-grid">' +
         this.sitem('バンド', esc(st.band), PARTS[st.part].name) +
-        this.sitem('活動期間', st.year + '年目 ' + Logic.weekLabel(st.week), st.totalWeeks + '週') +
+        this.sitem('活動期間', Logic.monthLabel(st), st.turn + 'ヶ月目 / 全' + MAX_TURNS + 'ヶ月') +
         '</div>' +
         '<div class="sheet-actions">' +
         '<button class="btn-ghost" id="btn-m-prof">🎭 素質とプロフィール</button>' +
@@ -2956,20 +3329,23 @@ h1.title-logo span{
 
     openHowTo: function () {
       var html = '<span class="sheet-tag cyan">HOW TO PLAY</span><h2>あそびかた</h2>' +
-        '<p>1週間に1つだけ行動を選ぶ。家賃は待ってくれない。\n\n' +
+        '<p>1ヶ月に1つだけ行動を選ぶ。全5年（60ヶ月）で決着。\n\n' +
         '💼 バイト：生活費。でも演奏力は上がらない。\n' +
         '🎹 練習：演奏力。スタジオ代がかかる。\n' +
         '📱 SNS：ファン。だいたい伸びない。たまにバズる。\n' +
         '🎵 配信：音源と配信収入。演奏力が低いと響かない。\n' +
         '🎤 ライブ：ノルマは自腹。売れ残ったら赤字。\n' +
         '🛌 休息：体力。倒れると救急車代が飛ぶ。\n\n' +
-        '4週ごとに家賃・機材ローン・サブスクが引かれる。\n' +
+        '毎月末に家賃・機材ローン・サブスクが引かれる。\n' +
         'ファンが増えると箱が上がる：路上 → 小箱 → サーキット → クアトロ → Zepp → 武道館。\n' +
         '新しい箱は、最初の1〜2本が「慣れてない」状態。動員が落ちる。3本目から本領発揮。\n' +
         'でも武道館は、レーベル契約がないと立てない。\n\n' +
         '素質（顔・性格・女癖・技術）は一生モノ。\n' +
-        '女癖が悪いとスキャンダルが起きる。4回で解散。\n\n' +
-        '1年ごとに区切れがあるけど、終わりはない。借金が限界を超えるか、武道館に立つまで。</p>' +
+        '女癖は、毎月のように事件を起こす。\n' +
+        '💋 スキャンダルゲージが100%になると文春砲。3回で解散。\n' +
+        '誘惑を我慢するとゲージは下がる。 S/A の女癖は、逆に聖人イベントでファンを増やす。\n\n' +
+        '5年目の3月までに武道館に立つか、借金・解散・引退で終わる。\n' +
+        '1周は数分。何度でも、リセマラしよう。</p>' +
         '<div class="sheet-actions"><button class="btn-primary" id="btn-how-close">わかった</button></div>';
       this.openSheet(html, true);
       var self = this;
@@ -2981,9 +3357,8 @@ h1.title-logo span{
       var items = Logic.fixedItems(st);
       var total = 0, i;
       for (i = 0; i < items.length; i++) total += items[i].amount;
-      var left = 4 - (st.totalWeeks % 4);
       var html = '<span class="sheet-tag cyan">MONTHLY</span><h2>毎月の固定費</h2>' +
-        '<p>4週ごとに、問答無用で引かれる。残り <b>' + left + '週</b>。</p><div>';
+        '<p>毎月末に、問答無用で引かれる。次の引き落としは今月の終わり。</p><div>';
       for (i = 0; i < items.length; i++) {
         html += '<div style="display:flex;justify-content:space-between;padding:9px 2px;border-bottom:1px dashed var(--line);font-size:13px">' +
           '<span style="color:#c9c9e2">' + esc(items[i].label) + '</span>' +
@@ -3049,6 +3424,7 @@ h1.title-logo span{
       if (d.fans) items.push(['ファン ' + (d.fans > 0 ? '+' : '') + comma(d.fans), d.fans > 0 ? 'p' : 'r', x + 130, 132]);
       if (d.skill) items.push(['演奏 ' + (d.skill > 0 ? '+' : '') + d.skill, 'c', x + 20, 168]);
       if (d.stamina) items.push(['体力 ' + (d.stamina > 0 ? '+' : '') + d.stamina, d.stamina > 0 ? 'c' : 'y', x + 150, 168]);
+      if (d.heat) items.push(['スキャンダル ' + (d.heat > 0 ? '+' : '') + d.heat, d.heat > 0 ? 'p' : 'c', x + 40, 200]);
       items.forEach(function (it, i) {
         setTimeout(function () { self.floaty(it[0], it[1], it[2], it[3]); }, i * 90);
       });
@@ -3087,6 +3463,14 @@ h1.title-logo span{
     return BAND_NAMES[Math.floor(Math.random() * BAND_NAMES.length)];
   }
 
+  if (typeof window !== 'undefined') {
+    window.BandmanSim = {
+      Logic: Logic, Sfx: Sfx, UI: UI, stageSvg: stageSvg,
+      PARTS: PARTS, VENUES: VENUES, ACTIONS: ACTIONS, EVENTS: EVENTS, BREAKS: BREAKS, BAL: BAL,
+      TALENTS: TALENTS, TALENT_FX: TALENT_FX, TRAITS: TRAITS, MAX_TURNS: MAX_TURNS
+    };
+  }
+
   /* ================= boot ================= */
 
   function boot() {
@@ -3098,15 +3482,6 @@ h1.title-logo span{
   if (typeof document !== 'undefined' && document.addEventListener) {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
     else boot();
-  }
-
-  /* テスト・デバッグ用 */
-  if (typeof window !== 'undefined') {
-    window.BandmanSim = {
-      Logic: Logic, Sfx: Sfx, UI: UI, stageSvg: stageSvg,
-      PARTS: PARTS, VENUES: VENUES, ACTIONS: ACTIONS, EVENTS: EVENTS, BREAKS: BREAKS, BAL: BAL,
-      TALENTS: TALENTS, TALENT_FX: TALENT_FX, TRAITS: TRAITS
-    };
   }
 })();
 </script>
