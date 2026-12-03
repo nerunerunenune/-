@@ -79,10 +79,11 @@ input{font-family:inherit}
 #screen-title{
   overflow-y:auto;
   padding:calc(18px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom));
-  justify-content:center;
+  justify-content:flex-start;
   gap:16px;
+  -webkit-overflow-scrolling:touch;
 }
-.title-wrap{display:flex;flex-direction:column;gap:14px;max-width:400px;width:100%;margin:0 auto}
+.title-wrap{display:flex;flex-direction:column;gap:14px;max-width:400px;width:100%;margin:auto auto;flex:0 0 auto}
 .title-kicker{
   font-family:var(--mono);font-size:10px;letter-spacing:.34em;color:var(--cyan);
   display:flex;align-items:center;gap:8px;opacity:.9;
