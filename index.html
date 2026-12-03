@@ -2878,7 +2878,7 @@ h1.title-logo span{
         cr.className = 'cs-rank r-' + st.talent.charm.rank;
       }
       var nh = $('num-heat');
-      if (nh) nh.textContent = Math.round(st.heat) + (st.scandals ? ' / 💥' + st.scandals : '');
+      if (nh) nh.textContent = Math.round(st.heat) + '%' + (st.scandals ? ' 💥' + st.scandals : '');
 
       $('venue-name').innerHTML = v.name + ' <em>TIER ' + v.tier + '</em>';
 
